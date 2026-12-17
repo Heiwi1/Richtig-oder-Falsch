@@ -1,0 +1,2848 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stimmt’s?! – Richtig oder Falsch</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <style>
+    /* ============================================================
+       GRUNDLAGEN & POP-ART DESIGN-TOKENS
+       ============================================================ */
+    :root {
+      --bg-deep: #1b0b3b;
+      --bg-mid: #2b125c;
+      --bg-card: #fffdf8;
+      --text-dark: #1c1030;
+      --text-muted: #5a4e73;
+      --pink: #FF4D6D;
+      --cyan: #00BBF9;
+      --green: #06D6A0;
+      --yellow: #FFD166;
+      --purple: #9B5DE5;
+      --purple-dark: #5b21b6;
+      --shadow-pop: 0 10px 0 rgba(12, 4, 28, 0.34), 0 18px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: 'Inter', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-deep);
+      color: #ffffff;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ============================================================
+       POP-ART QUIZ-ARENA HINTERGRUND
+       ============================================================ */
+    .bg-arena {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #3a1978 0%, #230d4f 52%, #13062c 100%);
+      pointer-events: none;
+    }
+
+    .sunburst {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 220vmax;
+      height: 220vmax;
+      transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 255, 255, 0.045) 0deg 10deg,
+        transparent 10deg 20deg
+      );
+      animation: spinSun 75s linear infinite;
+    }
+
+    @keyframes spinSun {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to   { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .float-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .float-sym {
+      position: absolute;
+      bottom: -60px;
+      font-weight: 900;
+      opacity: 0.22;
+      animation: floatUp linear infinite;
+      will-change: transform;
+    }
+
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+      15%  { opacity: 0.25; }
+      85%  { opacity: 0.22; }
+      100% { transform: translateY(-115dvh) rotate(360deg); opacity: 0; }
+    }
+
+    /* ============================================================
+       SCREENS & GLOBALE ECK-BUTTONS
+       ============================================================ */
+    .screen {
+      position: relative;
+      z-index: 10;
+      display: none;
+      width: 100%;
+      min-height: 100dvh;
+      flex-direction: column;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .top-floating-controls {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 60;
+      display: flex;
+      gap: 10px;
+    }
+
+    .icon-pill {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      background: rgba(24, 10, 54, 0.82);
+      color: #ffffff;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease;
+    }
+
+    .icon-pill:active {
+      transform: scale(0.92);
+    }
+
+    body.on-setup .top-floating-controls {
+      top: 8px;
+      right: 10px;
+      gap: 7px;
+    }
+
+    body.on-setup .icon-pill {
+      width: 42px;
+      height: 42px;
+      font-size: 1.15rem;
+      border-width: 2.5px;
+    }
+
+    /* ============================================================
+       1. ANIMIERTE POP-ART STARTSEITE (#screen-intro)
+       ============================================================ */
+    #screen-intro {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 66px 18px 28px;
+      gap: clamp(14px, 2.8dvh, 26px);
+    }
+
+    .pop-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, var(--pink), var(--purple));
+      color: #ffffff;
+      font-weight: 900;
+      font-size: clamp(0.88rem, 2.3vw, 1.08rem);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 7px 18px;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 5px 16px rgba(255, 77, 109, 0.4);
+      margin-bottom: 8px;
+    }
+
+    .pop-title {
+      margin: 0;
+      font-size: clamp(3rem, 10vw, 5.2rem);
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -1px;
+      background: linear-gradient(180deg, #fff6b7 0%, #FFD166 55%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 0 #78350f) drop-shadow(0 12px 22px rgba(0, 0, 0, 0.5));
+    }
+
+    .pop-subtitle {
+      margin: 8px 0 0;
+      font-size: clamp(1.05rem, 3vw, 1.42rem);
+      font-weight: 800;
+      color: #e9d5ff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 3D-Kartenfächer */
+    .fan-stage {
+      position: relative;
+      width: min(360px, 90vw);
+      height: clamp(185px, 28dvh, 240px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1000px;
+      cursor: pointer;
+      margin: 6px 0;
+    }
+
+    .fan-card {
+      position: absolute;
+      width: clamp(92px, 21vw, 122px);
+      height: clamp(134px, 30vw, 174px);
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+
+    .fan-card[data-i="0"] { transform: translateX(-104px) translateY(18px) rotate(-24deg); z-index: 1; }
+    .fan-card[data-i="1"] { transform: translateX(-52px)  translateY(6px)  rotate(-12deg); z-index: 2; }
+    .fan-card[data-i="2"] { transform: translateX(0px)    translateY(0px)  rotate(0deg);   z-index: 3; }
+    .fan-card[data-i="3"] { transform: translateX(52px)   translateY(6px)  rotate(12deg);  z-index: 2; }
+    .fan-card[data-i="4"] { transform: translateX(104px)  translateY(18px) rotate(24deg);  z-index: 1; }
+
+    .fan-card.hop {
+      z-index: 10 !important;
+      transform: translateY(-28px) rotate(0deg) rotateY(180deg) scale(1.12) !important;
+    }
+
+    .fan-stage.burst .fan-card[data-i="0"] { transform: translate(-220px, -120px) rotate(-55deg) scale(0.7); opacity: 0; }
+    .fan-stage.burst .fan-card[data-i="1"] { transform: translate(-120px, -170px) rotate(-25deg) scale(0.7); opacity: 0; }
+    .fan-stage.burst .fan-card[data-i="2"] { transform: translate(0px, -210px)    rotate(10deg)  scale(0.8); opacity: 0; }
+    .fan-stage.burst .fan-card[data-i="3"] { transform: translate(120px, -170px)  rotate(25deg)  scale(0.7); opacity: 0; }
+    .fan-stage.burst .fan-card[data-i="4"] { transform: translate(220px, -120px)  rotate(55deg)  scale(0.7); opacity: 0; }
+
+    .fan-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      border: 4px solid #ffffff;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42);
+    }
+
+    .fan-front {
+      font-size: clamp(2.4rem, 6vw, 3.2rem);
+      color: #ffffff;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .fan-c0 { background: linear-gradient(155deg, #FF4D6D, #c9184a); }
+    .fan-c1 { background: linear-gradient(155deg, #00BBF9, #0077b6); }
+    .fan-c2 { background: linear-gradient(155deg, #FFD166, #f59e0b); color: #451a03; }
+    .fan-c3 { background: linear-gradient(155deg, #06D6A0, #059669); }
+    .fan-c4 { background: linear-gradient(155deg, #9B5DE5, #6d28d9); }
+
+    .fan-back {
+      transform: rotateY(180deg);
+      background: #fffdf5;
+      color: var(--text-dark);
+      font-size: clamp(2rem, 5vw, 2.6rem);
+      gap: 4px;
+    }
+
+    .fan-back small {
+      font-size: clamp(0.82rem, 2.2vw, 1rem);
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-pop-start {
+      min-width: min(320px, 86vw);
+      min-height: 70px;
+      padding: 16px 32px;
+      border-radius: 999px;
+      border: 4.5px solid #ffffff;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #2b1400;
+      font-size: clamp(1.38rem, 4.2vw, 1.85rem);
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #b45309, 0 16px 32px rgba(245, 158, 11, 0.45);
+      animation: pulseStart 2.2s ease-in-out infinite;
+    }
+
+    .btn-pop-start:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow: 0 3px 0 #b45309;
+    }
+
+    @keyframes pulseStart {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.045); }
+    }
+
+    .intro-hint {
+      margin: 0;
+      font-size: clamp(0.88rem, 2.2vw, 1.04rem);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* ============================================================
+       2. KOMPAKTE SPIELEINSTELLUNGEN (#screen-setup) – 1 TABLET-SEITE
+       ============================================================ */
+    #screen-setup {
+      align-items: center;
+      padding: 10px 12px 14px;
+      overflow-y: auto;
+    }
+
+    .setup-container {
+      width: min(820px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .setup-header {
+      text-align: center;
+      padding: 2px 92px 2px 12px;
+    }
+
+    .setup-header h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3.8vw, 2.15rem);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff6b7 0%, #FFD166 60%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.08;
+    }
+
+    .setup-header p {
+      margin: 2px 0 0;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #e9d5ff;
+    }
+
+    .pop-card {
+      background: var(--bg-card);
+      color: var(--text-dark);
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 0 rgba(12, 4, 28, 0.25), 0 10px 20px rgba(0, 0, 0, 0.3);
+      border-top: 5px solid var(--purple);
+    }
+
+    .pop-card.accent-pink   { border-top-color: var(--pink); }
+    .pop-card.accent-cyan   { border-top-color: var(--cyan); }
+    .pop-card.accent-yellow { border-top-color: var(--yellow); }
+    .pop-card.accent-green  { border-top-color: var(--green); }
+    .pop-card.accent-purple { border-top-color: var(--purple); }
+
+    .card-heading {
+      margin: 0 0 7px;
+      font-size: clamp(0.95rem, 2.1vw, 1.12rem);
+      font-weight: 900;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Schnellstart-Karte */
+    .quickstart-card {
+      padding: 18px 16px;
+      border-top: 6px solid var(--yellow);
+    }
+
+    .qs-players {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .qs-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .qs-age-badge {
+      background: rgba(0, 0, 0, 0.26);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .qs-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .qs-meta span {
+      background: #f1effa;
+      color: var(--purple-dark);
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 5px 11px;
+      border-radius: 10px;
+    }
+
+    .qs-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .qs-actions { grid-template-columns: 1fr; }
+    }
+
+    .btn-primary, .btn-secondary {
+      min-height: 54px;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: clamp(1rem, 2.4vw, 1.18rem);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      border: 3px solid #ffffff;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #2b1400;
+      box-shadow: 0 5px 0 #b45309;
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #b45309;
+    }
+
+    .btn-secondary {
+      border: 2.5px solid #d7d4eb;
+      background: #f4f2fc;
+      color: var(--purple-dark);
+      box-shadow: 0 4px 0 #d7d4eb;
+    }
+
+    .btn-secondary:active {
+      transform: translateY(2px);
+    }
+
+    /* Pill-Buttons in den Einstellungen */
+    .pill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 7px;
+    }
+
+    .pill-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 7px 6px;
+      border-radius: 12px;
+      border: 2px solid #dfe2f0;
+      background: #f7f8fd;
+      color: var(--text-dark);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .pill-btn span {
+      font-weight: 900;
+      font-size: clamp(0.84rem, 1.8vw, 0.96rem);
+      line-height: 1.15;
+    }
+
+    .pill-btn small {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .pill-btn.selected {
+      background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
+      border-color: var(--yellow);
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(124, 58, 237, 0.35);
+    }
+
+    .pill-btn.selected small {
+      color: #fef08a;
+    }
+
+    /* Spieler-Liste */
+    .players-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .player-row {
+      background: #f6f7fc;
+      border: 2px solid #e3e6f5;
+      border-radius: 13px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .player-row-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-trigger {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 2.5px solid #ffffff;
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .player-name-input {
+      flex: 1;
+      min-width: 110px;
+      height: 38px;
+      border-radius: 10px;
+      border: 2px solid #d8dcf0;
+      background: #ffffff;
+      padding: 0 10px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      outline: none;
+    }
+
+    .player-name-input:focus {
+      border-color: var(--purple);
+    }
+
+    .color-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .color-dot.selected {
+      transform: scale(1.22);
+      outline: 2.5px solid #1c1030;
+    }
+
+    .btn-remove-player {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: #ffe4e6;
+      color: #be123c;
+      font-weight: 900;
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .player-age-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .age-bar-lbl {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--text-muted);
+    }
+
+    .age-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid #d8dcf0;
+      background: #ffffff;
+      color: var(--text-dark);
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .age-pill.selected {
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .age-pill.age-k6.selected  { background: #059669; }
+    .age-pill.age-k9.selected  { background: #0284c7; }
+    .age-pill.age-k13.selected { background: #ea580c; }
+    .age-pill.age-erw.selected { background: #7c3aed; }
+
+    .btn-add-player {
+      width: 100%;
+      margin-top: 7px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: 2px dashed var(--cyan);
+      background: #f0faff;
+      color: #0369a1;
+      font-weight: 900;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-launch-big {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 20px;
+      border-radius: 18px;
+      border: 3.5px solid #ffffff;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #2b1400;
+      font-size: clamp(1.18rem, 3vw, 1.48rem);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #b45309, 0 12px 24px rgba(245, 158, 11, 0.35);
+      margin-top: 2px;
+    }
+
+    .btn-launch-big:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b45309;
+    }
+
+    /* ============================================================
+       3. AUFGERÄUMTE XL-SPIELSEITE (#screen-game)
+       ============================================================ */
+    #screen-game {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+    }
+
+    .game-root {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .game-half {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: clamp(8px, 1.6dvh, 16px) clamp(10px, 2.2vw, 22px);
+      overflow: hidden;
+    }
+
+    .game-half-top {
+      display: none;
+    }
+
+    .game-root.tablet-mode .game-half-top {
+      display: flex;
+    }
+
+    .game-half.rotated {
+      transform: rotate(180deg);
+    }
+
+    /* Eine gemeinsame Mittellinie im Tablet-Modus */
+    .tablet-center-bar {
+      display: none;
+    }
+
+    .game-root.tablet-mode .tablet-center-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0 14px;
+      height: 0;
+      position: relative;
+      z-index: 30;
+      border-top: 2px dashed rgba(255, 255, 255, 0.28);
+    }
+
+    .game-root.tablet-mode .game-topbar {
+      display: none;
+    }
+
+    .game-head-wrap {
+      width: min(760px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .game-root.tablet-mode .game-head-wrap {
+      padding-top: 14px;
+    }
+
+    .game-topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-menu-game {
+      padding: 9px 18px;
+      border-radius: 14px;
+      border: 2.5px solid #ffffff;
+      background: rgba(20, 8, 46, 0.92);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: clamp(0.95rem, 2.1vmin, 1.15rem);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-menu-game:active {
+      transform: scale(0.95);
+    }
+
+    .goal-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(255, 255, 255, 0.55);
+      background: rgba(24, 10, 56, 0.88);
+      color: #fef08a;
+      font-weight: 900;
+      font-size: clamp(0.92rem, 2vmin, 1.1rem);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Schlanke Spieler-Chips ohne Alters-Angabe */
+    .scoreboard-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .score-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: clamp(0.92rem, 2vmin, 1.15rem);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .score-chip.active-turn {
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 3px var(--yellow), 0 6px 18px rgba(255, 209, 102, 0.5);
+      transform: scale(1.07);
+    }
+
+    .score-pts {
+      min-width: 26px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.32);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92em;
+    }
+
+    /* Karten-Arena – ausgewogen verteilt */
+    .card-arena {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    /* ============================================================
+       SEHR GROSSER 3D-ZIEH-STAPEL
+       ============================================================ */
+    .deck-wrapper {
+      position: relative;
+      width: clamp(190px, 44vmin, 290px);
+      height: clamp(230px, 34dvh, 330px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .deck-wrapper:active {
+      transform: scale(0.96);
+    }
+
+    .deck-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      border: 4px solid rgba(255, 255, 255, 0.75);
+      background: linear-gradient(155deg, #4c1d95, #2e1065);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+    }
+
+    .deck-layer.l3 { transform: translate(12px, 12px) rotate(3deg); opacity: 0.65; }
+    .deck-layer.l2 { transform: translate(6px, 6px) rotate(1.5deg); opacity: 0.85; }
+    .deck-layer.l1 { transform: translate(0, 0); }
+
+    .deck-top-card {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      border-radius: 26px;
+      border: 5px solid var(--yellow);
+      background: linear-gradient(155deg, #FF4D6D 0%, #9B5DE5 52%, #00BBF9 100%);
+      box-shadow: 0 12px 0 rgba(14, 6, 30, 0.35), 0 18px 34px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .deck-inner-frame {
+      position: absolute;
+      inset: 10px;
+      border-radius: 18px;
+      border: 3px dashed rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+
+    .deck-emblem {
+      font-size: clamp(3.2rem, 8.5vmin, 4.8rem);
+      font-weight: 900;
+      line-height: 1;
+      color: #fff6b7;
+      text-shadow: 0 5px 0 rgba(0, 0, 0, 0.32);
+    }
+
+    .deck-brand {
+      font-size: clamp(1.15rem, 2.8vmin, 1.65rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .deck-cta-pill {
+      margin-top: 4px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      color: #2b1400;
+      border: 3px solid #ffffff;
+      font-weight: 900;
+      font-size: clamp(0.95rem, 2.3vmin, 1.25rem);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      animation: pulseStart 1.9s ease-in-out infinite;
+    }
+
+    /* ============================================================
+       BEHAUPTUNGS-KARTE – WARMES LEICHTES ORANGE OHNE INNENRAHMEN
+       ============================================================ */
+    .play-card-outer {
+      width: min(720px, 98%);
+      padding: 6px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, #00BBF9 0%, #9B5DE5 50%, #FF4D6D 100%);
+      box-shadow: 0 10px 0 rgba(14, 6, 30, 0.36), 0 18px 34px rgba(0, 0, 0, 0.48);
+      animation: cardFlipIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .play-card-outer.gold-card {
+      background: linear-gradient(135deg, #FFF6B7 0%, #FDE047 35%, #F59E0B 70%, #FFF6B7 100%);
+      box-shadow: 0 0 28px rgba(253, 224, 71, 0.65), 0 10px 0 rgba(146, 64, 14, 0.55);
+    }
+
+    .play-card-outer.shake {
+      animation: shakeCard 0.42s ease-in-out;
+    }
+
+    @keyframes cardFlipIn {
+      0%   { opacity: 0; transform: perspective(900px) rotateY(-65deg) scale(0.88); }
+      100% { opacity: 1; transform: perspective(900px) rotateY(0deg) scale(1); }
+    }
+
+    @keyframes shakeCard {
+      0%, 100% { transform: translateX(0); }
+      20%      { transform: translateX(-10px); }
+      40%      { transform: translateX(10px); }
+      60%      { transform: translateX(-7px); }
+      80%      { transform: translateX(7px); }
+    }
+
+    .play-card {
+      background: linear-gradient(180deg, #fff1da 0%, #ffdfb0 100%);
+      color: #1f140d;
+      border-radius: 24px;
+      padding: clamp(18px, 3vmin, 30px) clamp(18px, 3.2vmin, 32px);
+      min-height: clamp(112px, 16dvh, 175px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(10px, 1.5vmin, 14px);
+    }
+
+    .gold-card .play-card {
+      background: linear-gradient(180deg, #fff5c4 0%, #ffd875 100%);
+    }
+
+    .gold-card-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(90deg, #f59e0b 0%, #fde047 50%, #f59e0b 100%);
+      color: #451a03;
+      border: 2px solid #b45309;
+      border-radius: 999px;
+      padding: 4px 16px;
+      font-weight: 900;
+      font-size: clamp(0.88rem, 1.85vmin, 1.12rem);
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 6px rgba(180, 83, 9, 0.25);
+    }
+
+    /* Timer – schmal & kontrastreich oben auf der Karte */
+    .timer-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timer-track {
+      flex: 1;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 2px solid rgba(180, 83, 9, 0.28);
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #06D6A0, #00BBF9);
+      border-radius: 999px;
+      transition: width 0.9s linear, background 0.3s ease;
+    }
+
+    .timer-bar.warn   { background: linear-gradient(90deg, #fb923c, #facc15); }
+    .timer-bar.danger { background: linear-gradient(90deg, #e11d48, #fb7185); }
+
+    .timer-sec {
+      min-width: 52px;
+      text-align: right;
+      font-weight: 900;
+      font-size: clamp(1.08rem, 2.2vmin, 1.38rem);
+      color: #1f140d;
+    }
+
+    .card-statement {
+      margin: 0;
+      color: #1b1029;
+      font-weight: 900;
+      font-size: clamp(1.38rem, 3.2vmin, 2.25rem);
+      line-height: 1.28;
+      letter-spacing: -0.01em;
+      text-align: center;
+    }
+
+    /* ============================================================
+       FREI SCHWEBENDER BEREICH UNTERHALB DER KARTE (XL & LUFTIG)
+       ============================================================ */
+    .below-card-controls {
+      width: min(720px, 98%);
+      margin-top: clamp(20px, 3.2dvh, 36px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 2.2dvh, 22px);
+      flex-shrink: 0;
+    }
+
+    .card-arena.why-open .below-card-controls {
+      margin-top: clamp(10px, 1.6dvh, 18px);
+      gap: clamp(10px, 1.5dvh, 14px);
+    }
+
+    /* RIESIGE EINZELNE 3D-ANTWORT-BUTTONS */
+    .answer-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(16px, 3vw, 24px);
+    }
+
+    .btn-ans {
+      position: relative;
+      min-height: clamp(82px, 11.5dvh, 118px);
+      border: 4.5px solid #ffffff;
+      border-radius: 26px;
+      padding: 14px 16px;
+      font-size: clamp(1.42rem, 3.2vmin, 2.15rem);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      overflow: hidden;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .tablet-mode .btn-ans {
+      min-height: clamp(76px, 10.2dvh, 110px);
+      font-size: clamp(1.38rem, 3.1vmin, 2.05rem);
+      border-radius: 24px;
+      padding: 10px 14px;
+    }
+
+    .btn-ans:active { transform: translateY(4px) scale(0.98); }
+
+    .ans-medal {
+      width: clamp(40px, 5vmin, 54px);
+      height: clamp(40px, 5vmin, 54px);
+      border-radius: 50%;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.3rem, 2.9vmin, 1.85rem);
+      font-weight: 900;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+    }
+
+    .btn-true {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(4, 120, 87, 0.7);
+      box-shadow: 0 8px 0 #047857, 0 14px 26px rgba(5, 150, 105, 0.4);
+    }
+    .btn-true .ans-medal { color: #059669; }
+    .btn-true:active { box-shadow: 0 3px 0 #047857; }
+
+    .btn-false {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(159, 18, 57, 0.7);
+      box-shadow: 0 8px 0 #be123c, 0 14px 26px rgba(225, 29, 72, 0.4);
+    }
+    .btn-false .ans-medal { color: #e11d48; }
+    .btn-false:active { box-shadow: 0 3px 0 #be123c; }
+
+    /* Ergebnis-Plakette & Aktionen nach Antwort – XL */
+    .result-plaque {
+      width: 100%;
+      border-radius: 20px;
+      padding: 12px 18px;
+      text-align: center;
+      font-weight: 900;
+      font-size: clamp(1.22rem, 2.6vmin, 1.7rem);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .result-plaque.ok {
+      background: linear-gradient(135deg, #d1fae5 0%, #6ee7b7 100%);
+      color: #064e3b;
+      border: 3.5px solid #059669;
+    }
+
+    .result-plaque.gold-ok {
+      background: linear-gradient(135deg, #fef9c3 0%, #fde047 60%, #fbbf24 100%);
+      color: #451a03;
+      border: 3.5px solid #d97706;
+    }
+
+    .result-plaque.bad {
+      background: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 60%, #fed7aa 100%);
+      color: #7f1d1d;
+      border: 3.5px solid #e11d48;
+    }
+
+    .why-box {
+      width: 100%;
+      background: linear-gradient(155deg, #fff8e1 0%, #ffecb3 100%);
+      border: 3.5px solid #f59e0b;
+      border-left: 9px solid #ea580c;
+      border-radius: 18px;
+      padding: 12px 16px;
+      font-size: clamp(1.06rem, 2.25vmin, 1.42rem);
+      font-weight: 800;
+      color: #1a0f2e;
+      text-align: left;
+      line-height: 1.32;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .result-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn-why-3d {
+      min-height: 60px;
+      border: 3.5px solid #ffffff;
+      border-radius: 20px;
+      padding: 10px 14px;
+      font-size: clamp(1.12rem, 2.35vmin, 1.45rem);
+      font-weight: 900;
+      color: #082f49;
+      background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 100%);
+      box-shadow: 0 6px 0 #0284c7;
+      cursor: pointer;
+    }
+    .btn-why-3d:active { transform: translateY(3px); box-shadow: 0 2px 0 #0284c7; }
+
+    .btn-next-3d {
+      min-height: 64px;
+      border: 3.5px solid #ffffff;
+      border-radius: 20px;
+      padding: 10px 14px;
+      font-size: clamp(1.3rem, 2.9vmin, 1.78rem);
+      font-weight: 900;
+      color: #2b1400;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      box-shadow: 0 6px 0 #b45309;
+      cursor: pointer;
+    }
+    .btn-next-3d:active { transform: translateY(3px); box-shadow: 0 2px 0 #b45309; }
+
+    /* ============================================================
+       4. SIEGEREHRUNG (#screen-victory) – XL
+       ============================================================ */
+    #screen-victory {
+      min-height: 100dvh;
+      align-items: center;
+      justify-content: center;
+      padding: 76px 16px 36px;
+    }
+
+    .victory-box {
+      width: min(620px, 96%);
+      background: var(--bg-card);
+      color: var(--text-dark);
+      border-radius: 30px;
+      border: 5px solid var(--yellow);
+      box-shadow: var(--shadow-pop);
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .victory-trophy { font-size: 4.8rem; line-height: 1; animation: bounceTrophy 1.2s ease-in-out infinite; }
+    @keyframes bounceTrophy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%      { transform: translateY(-8px) scale(1.08); }
+    }
+
+    .victory-title { margin: 10px 0 6px; font-size: clamp(1.95rem, 5.5vw, 2.7rem); font-weight: 900; color: var(--purple-dark); }
+    .victory-list { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 24px; }
+    .victory-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: #f5f6fc;
+      border: 2.5px solid #e2e5f3;
+      font-weight: 900;
+      font-size: clamp(1.15rem, 2.6vw, 1.4rem);
+    }
+    .victory-row.winner {
+      background: linear-gradient(135deg, #fff6c2 0%, #ffe680 100%);
+      border-color: #e09f3e;
+    }
+    .victory-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* ============================================================
+       MODALS (AVATAR, MENÜ, REGELN) & PARTIKEL – XL
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 7, 32, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      width: min(580px, 96vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      color: var(--text-dark);
+      border-radius: 26px;
+      border: 4.5px solid #ffffff;
+      box-shadow: var(--shadow-pop);
+      padding: 24px;
+    }
+
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-head h2 { margin: 0; font-size: clamp(1.45rem, 3.6vw, 1.85rem); font-weight: 900; }
+    .btn-close-modal {
+      width: 48px; height: 48px; border-radius: 50%; border: none;
+      background: #eceef8; font-size: 1.45rem; font-weight: 900; cursor: pointer;
+    }
+
+    .avatar-cat-title {
+      font-size: 1.05rem; font-weight: 900; color: var(--purple-dark);
+      margin: 14px 0 10px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+
+    .avatar-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+    @media (max-width: 480px) { .avatar-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .avatar-opt {
+      aspect-ratio: 1; border-radius: 14px; border: 2.5px solid #e2e4f0; background: #f7f8fd;
+      font-size: 1.95rem; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .avatar-opt.selected { background: #fff1b8; border-color: var(--pink); transform: scale(1.08); }
+
+    .menu-stack { display: flex; flex-direction: column; gap: 12px; }
+    .menu-btn {
+      width: 100%; min-height: 60px; text-align: left; padding: 14px 18px; border-radius: 16px;
+      border: 2.5px solid #dce0f0; background: #f7f8fd; color: var(--text-dark);
+      font-weight: 900; font-size: clamp(1.12rem, 2.5vw, 1.35rem); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .menu-btn small { font-size: 0.85em; font-weight: 800; color: var(--text-muted); }
+    .menu-btn:active { background: #eae6ff; }
+    .menu-btn.danger { background: #fff0f3; border-color: #ffc2cf; color: #a81534; }
+
+    .rules-list { margin: 0 0 18px; padding-left: 22px; line-height: 1.48; font-weight: 700; font-size: clamp(1.08rem, 2.4vw, 1.28rem); }
+    .rules-list li { margin-bottom: 10px; }
+
+    .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 120; overflow: hidden; }
+    .fx-particle {
+      position: absolute; font-weight: 900; will-change: transform, opacity; pointer-events: none;
+      animation: fxFly var(--dur, 1s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fxFly {
+      0%   { transform: translate(0, 0) scale(0.5) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(var(--rot)); opacity: 0; }
+    }
+
+    .toast {
+      position: fixed; bottom: 22px; left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #181b2c; color: #fff; border: 3.5px solid var(--yellow);
+      border-radius: 999px; padding: 12px 24px; font-weight: 900; font-size: 1.12rem;
+      z-index: 140; pointer-events: none; transition: transform 0.25s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); white-space: nowrap;
+      max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Hintergrund: Pop-Art Quiz-Arena -->
+  <div class="bg-arena" aria-hidden="true">
+    <div class="sunburst"></div>
+    <div class="float-layer" id="float-layer"></div>
+  </div>
+
+  <!-- Globale Buttons oben rechts (Intro & Setup) -->
+  <div class="top-floating-controls" id="global-top-controls">
+    <button class="icon-pill" data-act="toggle-sound" id="btn-sound-global" title="Ton an/aus" aria-label="Ton umschalten">🔊</button>
+    <button class="icon-pill" data-act="toggle-fs" id="btn-fs-global" title="Vollbild" aria-label="Vollbild umschalten">⛶</button>
+  </div>
+
+  <!-- ============================================================
+       1. STARTSEITE
+       ============================================================ -->
+  <section id="screen-intro" class="screen active">
+    <div>
+      <div class="pop-badge">Das große Quiz-Kartenspiel</div>
+      <h1 class="pop-title">Stimmt’s?!</h1>
+      <p class="pop-subtitle">Richtig oder Falsch – für Kinder &amp; Erwachsene</p>
+    </div>
+
+    <div class="fan-stage" id="fan-stage" data-act="intro-start" role="button" tabindex="0" title="Tippen zum Starten">
+      <div class="fan-card" data-i="0">
+        <div class="fan-face fan-front fan-c0">?</div>
+        <div class="fan-face fan-back">❌<small>Quatsch!</small></div>
+      </div>
+      <div class="fan-card" data-i="1">
+        <div class="fan-face fan-front fan-c1">!</div>
+        <div class="fan-face fan-back">✅<small>Stimmt!</small></div>
+      </div>
+      <div class="fan-card" data-i="2">
+        <div class="fan-face fan-front fan-c2">⭐</div>
+        <div class="fan-face fan-back" style="background:linear-gradient(145deg,#FFFCE0,#FFD166)">⭐<small>+2 Pkt!</small></div>
+      </div>
+      <div class="fan-card" data-i="3">
+        <div class="fan-face fan-front fan-c3">?</div>
+        <div class="fan-face fan-back">✅<small>Echt!</small></div>
+      </div>
+      <div class="fan-card" data-i="4">
+        <div class="fan-face fan-front fan-c4">!</div>
+        <div class="fan-face fan-back">❌<small>Falsch!</small></div>
+      </div>
+    </div>
+
+    <button class="btn-pop-start" data-act="intro-start">▶ Los geht’s!</button>
+    <p class="intro-hint">Tippe auf den Button oder die Karten • 2–8 Spieler • 380+ altersgerechte Karten</p>
+  </section>
+
+  <!-- ============================================================
+       2. SPIELEINSTELLUNGEN
+       ============================================================ -->
+  <section id="screen-setup" class="screen">
+    <div class="setup-container">
+      <div class="setup-header">
+        <h1>Stimmt’s?!</h1>
+        <p>Spieleinstellungen</p>
+      </div>
+
+      <!-- Schnellstart-Karte -->
+      <div class="pop-card quickstart-card hidden" id="quickstart-card">
+        <h2 class="card-heading">⚡ Gespeicherte Runde – Schnellstart</h2>
+        <div class="qs-players" id="qs-players"></div>
+        <div class="qs-meta" id="qs-meta"></div>
+        <div class="qs-actions">
+          <button class="btn-primary" data-act="start-game">▶ Direkt losspielen!</button>
+          <button class="btn-secondary" data-act="edit-setup">⚙️ Spieleinstellungen ändern</button>
+        </div>
+      </div>
+
+      <!-- Volle Einstellungen -->
+      <div id="full-setup-wrap" style="display:flex; flex-direction:column; gap:9px;">
+
+        <!-- a) Spielmodus -->
+        <div class="pop-card accent-pink">
+          <h2 class="card-heading">🎯 Spielmodus</h2>
+          <div class="pill-grid" id="mode-grid">
+            <button class="pill-btn" data-act="set-mode" data-val="kids">
+              <span>🧒 Kinder</span>
+              <small>Nur Kinder-Altersstufen</small>
+            </button>
+            <button class="pill-btn" data-act="set-mode" data-val="family">
+              <span>👨‍👩‍👧‍👦 Kinder &amp; Erwachsene</span>
+              <small>100 % familiengerecht</small>
+            </button>
+            <button class="pill-btn" data-act="set-mode" data-val="adult">
+              <span>🥂 Erwachsene (ab 18)</span>
+              <small>Alle Themen inkl. 18+</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- b) Spieler inkl. individuellem Alter -->
+        <div class="pop-card accent-cyan">
+          <h2 class="card-heading">👥 Spieler &amp; Alter (2 bis 8)</h2>
+          <div class="players-list" id="players-list"></div>
+          <button class="btn-add-player" id="btn-add-player" data-act="add-player">➕ Spieler hinzufügen</button>
+        </div>
+
+        <!-- c) Spieldauer -->
+        <div class="pop-card accent-yellow">
+          <h2 class="card-heading">🏆 Spieldauer (Zielpunkte)</h2>
+          <div class="pill-grid" id="goal-grid">
+            <button class="pill-btn" data-act="set-goal" data-val="5"><span>Kurz</span><small>5 Punkte</small></button>
+            <button class="pill-btn" data-act="set-goal" data-val="10"><span>Mittel</span><small>10 Punkte</small></button>
+            <button class="pill-btn" data-act="set-goal" data-val="15"><span>Lang</span><small>15 Punkte</small></button>
+            <button class="pill-btn" data-act="set-goal" data-val="20"><span>Sehr lang</span><small>20 Punkte</small></button>
+            <button class="pill-btn" data-act="set-goal" data-val="0"><span>♾️ Endlos</span><small>Ohne Limit</small></button>
+          </div>
+        </div>
+
+        <!-- d) Timer -->
+        <div class="pop-card accent-green">
+          <h2 class="card-heading">⏱️ Timer pro Karte</h2>
+          <div class="pill-grid" id="timer-grid">
+            <button class="pill-btn" data-act="set-timer" data-val="0"><span>Aus</span><small>Entspannt</small></button>
+            <button class="pill-btn" data-act="set-timer" data-val="15"><span>15 Sek.</span><small>Flott</small></button>
+            <button class="pill-btn" data-act="set-timer" data-val="20"><span>20 Sek.</span><small>Standard</small></button>
+            <button class="pill-btn" data-act="set-timer" data-val="30"><span>30 Sek.</span><small>Gemütlich</small></button>
+          </div>
+        </div>
+
+        <!-- e) Ansicht -->
+        <div class="pop-card accent-purple">
+          <h2 class="card-heading">📱 Ansicht</h2>
+          <div class="pill-grid" id="view-grid">
+            <button class="pill-btn" data-act="set-view" data-val="phone">
+              <span>📱 Smartphone (0°)</span>
+              <small>Maximaler Kartenplatz</small>
+            </button>
+            <button class="pill-btn" data-act="set-view" data-val="tablet">
+              <span>📲 Tablet (180° &amp; 0°)</span>
+              <small>Gegenüberlesbar am Tisch</small>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-launch-big" data-act="start-game">🎴 Spiel starten!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       3. SPIELSEITE
+       ============================================================ -->
+  <section id="screen-game" class="screen">
+    <div class="game-root" id="game-root">
+      <div class="game-half game-half-top rotated" id="game-half-top"></div>
+      <div class="tablet-center-bar" id="tablet-center-bar"></div>
+      <div class="game-half game-half-bottom" id="game-half-bottom"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       4. SIEGEREHRUNG
+       ============================================================ -->
+  <section id="screen-victory" class="screen">
+    <div class="victory-box">
+      <div class="victory-trophy">🏆</div>
+      <h2 class="victory-title" id="victory-headline">Gewonnen!</h2>
+      <p id="victory-sub" style="margin:0;color:var(--text-muted);font-weight:700;"></p>
+      <div class="victory-list" id="victory-list"></div>
+      <div class="victory-actions">
+        <button class="btn-primary" data-act="start-game">🔄 Nochmal spielen</button>
+        <button class="btn-secondary" data-act="goto-setup">⚙️ Einstellungen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MODAL: AVATAR-WÄHLER
+       ============================================================ -->
+  <div class="modal-backdrop" id="modal-avatar" data-act="close-modal-bg">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Avatar wählen</h2>
+        <button class="btn-close-modal" data-act="close-modals">✕</button>
+      </div>
+      <div class="avatar-cat-title">🐾 Tiere &amp; Natur</div>
+      <div class="avatar-grid" id="avatar-grid-nature"></div>
+      <div class="avatar-cat-title">🎭 Figuren, Freizeit &amp; Symbole</div>
+      <div class="avatar-grid" id="avatar-grid-fun"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: IN-GAME MENÜ
+       ============================================================ -->
+  <div class="modal-backdrop" id="modal-menu" data-act="close-modal-bg">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>☰ Spielmenü</h2>
+        <button class="btn-close-modal" data-act="close-modals">✕</button>
+      </div>
+      <div class="menu-stack">
+        <button class="menu-btn" data-act="menu-redraw"><span>🃏 Neue Karte ziehen</span><small>kostenlos &amp; altersgerecht</small></button>
+        <button class="menu-btn" data-act="open-rules"><span>📖 Spielregeln</span><span>→</span></button>
+        <button class="menu-btn" data-act="menu-victory"><span>🏆 Spiel beenden &amp; Siegerehrung</span><span>→</span></button>
+        <button class="menu-btn" data-act="toggle-sound"><span>🔊 Ton</span><strong id="menu-sound-state">An</strong></button>
+        <button class="menu-btn" data-act="toggle-fs"><span>⛶ Vollbild umschalten</span><span>↔</span></button>
+        <button class="menu-btn danger" data-act="menu-reset-mem"><span>🗑️ Karten-Gedächtnis zurücksetzen</span><small id="menu-mem-count">0 gespielt</small></button>
+        <button class="menu-btn" data-act="start-game"><span>🔄 Neues Spiel</span><span>→</span></button>
+        <button class="menu-btn" data-act="goto-setup"><span>⚙️ Spieleinstellungen ändern</span><span>→</span></button>
+        <button class="menu-btn" data-act="goto-intro"><span>✨ Zur Startseite</span><span>→</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL: SPIELREGELN
+       ============================================================ -->
+  <div class="modal-backdrop" id="modal-rules" data-act="close-modal-bg">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>📖 Spielregeln – Stimmt’s?!</h2>
+        <button class="btn-close-modal" data-act="close-modals">✕</button>
+      </div>
+      <ul class="rules-list">
+        <li><strong>Altersgerecht für alle:</strong> Jede Person wählt in den Einstellungen ihr eigenes Alter (6–8 J., 9–12 J., 13–17 J. oder Erw.). Sobald jemand dran ist, zieht das Spiel automatisch eine genau passende Behauptung!</li>
+        <li><strong>Karte ziehen &amp; raten:</strong> Tippe auf den großen 3D-Kartenstapel in der Mitte. Lies die Behauptung vor und wähle <strong>✓ RICHTIG</strong> oder <strong>✕ FALSCH</strong>.</li>
+        <li><strong>Punkte &amp; ⭐ Goldkarten:</strong> Für jede richtige Antwort gibt es <strong>+1 Punkt</strong>. Etwa alle 6–7 Karten erscheint eine funkelnde <strong>⭐ Goldkarte</strong> – sie bringt bei richtiger Antwort <strong>+2 Punkte</strong> (bei falscher Antwort gibt es keinen Punktabzug).</li>
+        <li><strong>Warum ist das so?:</strong> Nach jeder Antwort kannst du über <strong>💡 Warum ist das so?</strong> die kurze, spannende Erklärung aufklappen.</li>
+        <li><strong>Ziel:</strong> Wer zuerst die gewählte Zielpunktzahl erreicht, gewinnt die Runde!</li>
+      </ul>
+      <button class="btn-primary" style="width:100%;" data-act="close-modals">Alles klar!</button>
+    </div>
+  </div>
+
+  <!-- Partikel-Layer & Toast -->
+  <div class="fx-layer" id="fx-layer"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    /* ============================================================
+       KONSTANTEN: FARBEN, ALTERSSTUFEN & 32 NEUE AVATARE
+       ============================================================ */
+    const PLAYER_COLORS = [
+      '#FF4D6D', '#00BBF9', '#06D6A0', '#9B5DE5',
+      '#FF9F1C', '#E63946', '#2EC4B6', '#3A86FF'
+    ];
+
+    const AGE_OPTIONS = [
+      { key: 'k6',  label: '6–8 J.' },
+      { key: 'k9',  label: '9–12 J.' },
+      { key: 'k13', label: '13–17 J.' },
+      { key: 'erw', label: 'Erw. (18+)' }
+    ];
+
+    const AGE_LABELS = { k6: '6–8 J.', k9: '9–12 J.', k13: '13–17 J.', erw: 'Erw.' };
+
+    const AVATARS_NATURE = [
+      '🦩','🦝','🦦','🦘','🦔','🦚','🐙','🦙',
+      '🦥','🦜','🐬','🐢','🐝','🦋','🐳','🦖'
+    ];
+
+    const AVATARS_FUN = [
+      '🧑‍🚀','🧙','🧜','🦸','🥷','🏴‍☠️','🎭','📸',
+      '🚴','🏄','⛷️','🎾','⚽','⛵','🧭','👑'
+    ];
+
+    const ALL_AVATARS = [...AVATARS_NATURE, ...AVATARS_FUN];
+
+    /* ============================================================
+       WEB-AUDIO-API SYNTHESIZER (100 % OFFLINE)
+       ============================================================ */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      },
+      tone(freq, dur, type = 'triangle', vol = 0.14, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (e) {}
+      },
+      playStart()   { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.14, i * 0.07)); },
+      playFlip()    { this.tone(360, 0.08, 'sine', 0.11, 0); this.tone(540, 0.11, 'triangle', 0.11, 0.05); },
+      playGold()    { [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.15, i * 0.06)); },
+      playCorrect() { this.tone(523.25, 0.14, 'triangle', 0.15, 0); this.tone(659.25, 0.14, 'triangle', 0.15, 0.09); this.tone(783.99, 0.26, 'triangle', 0.16, 0.18); },
+      playWrong()   { this.tone(240, 0.18, 'sawtooth', 0.10, 0); this.tone(185, 0.30, 'sawtooth', 0.11, 0.14); },
+      playTick()    { this.tone(880, 0.05, 'square', 0.06, 0); },
+      playGong()    { this.tone(220, 0.7, 'triangle', 0.18, 0); this.tone(277.18, 0.65, 'sine', 0.14, 0.02); this.tone(164.81, 0.8, 'sine', 0.15, 0.04); },
+      playVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.11, 0.22, 0.34, 0.50, 0.62];
+        notes.forEach((f, i) => this.tone(f, 0.30, 'triangle', 0.16, times[i]));
+      }
+    };
+
+    /* ============================================================
+       KARTEN-DATENBANK: 380 EINZIGARTIGE, ALTERSGERECHTE KARTEN
+       [Behauptung, 1=Richtig/0=Falsch, Erklärung, Emoji, Pool]
+       Pools: k6 (80), k9 (80), k13 (80), fam (70), erw (70)
+       ============================================================ */
+    const CARDS_RAW = [
+      // ==================== K6: KINDER 6–8 JAHRE (80 Karten) ====================
+      ["Oktopusse haben drei Herzen.", 1, "Zwei Herzen pumpen Blut durch die Kiemen und das dritte durch den restlichen Körper.", "🐙", "k6"],
+      ["Pinguine können hoch in den Himmel fliegen.", 0, "Pinguine sind Vögel, aber ihre Flügel sind zum Schwimmen unter Wasser gebaut – nicht zum Fliegen.", "🐧", "k6"],
+      ["Die Zunge einer Giraffe ist blauschwarz.", 1, "Die dunkle Farbe schützt die lange Zunge beim Blätterfressen vor Sonnenbrand.", "🦒", "k6"],
+      ["Kühe schlafen meistens im Stehen.", 0, "Kühe dösen zwar im Stehen, aber für richtigen Tiefschlaf legen sie sich hin.", "🐄", "k6"],
+      ["Honig kann fast nicht schlecht werden.", 1, "Weil Honig sehr viel Zucker und kaum Wasser enthält, können Bakterien darin kaum wachsen.", "🍯", "k6"],
+      ["Bananen wachsen an hohen Bäumen aus Holz.", 0, "Die Bananenpflanze ist kein Baum, sondern eine riesige Staude ohne echten Holzstamm.", "🍌", "k6"],
+      ["Schmetterlinge schmecken mit ihren Füßen.", 1, "An ihren Füßen sitzen winzige Geschmacks-Sinne, mit denen sie sofort merken, ob eine Pflanze lecker ist.", "🦋", "k6"],
+      ["Eisbären haben unter ihrem weißen Fell schwarze Haut.", 1, "Die schwarze Haut nimmt die Wärme der Sonne besonders gut auf.", "🐻‍❄️", "k6"],
+      ["Spinnen sind Insekten.", 0, "Insekten haben sechs Beine, Spinnen haben aber acht Beine und gehören zu den Spinnentieren.", "🕷️", "k6"],
+      ["Die Sonne ist ein Planet.", 0, "Die Sonne ist ein Stern, der aus heißem Gas besteht und selbst leuchtet.", "☀️", "k6"],
+      ["Ein Seestern hat kein Gehirn.", 1, "Statt eines Gehirns hat der Seestern ein einfaches Nervennetz in seinen Armen.", "⭐", "k6"],
+      ["Fledermäuse sind komplett blind.", 0, "Fledermäuse können sogar recht gut sehen, nutzen nachts aber zusätzlich Echo-Laute.", "🦇", "k6"],
+      ["Krokodile können ihre Zunge nicht herausstrecken.", 1, "Ihre Zunge ist am Boden des Mauls festgewachsen.", "🐊", "k6"],
+      ["Karotten sind immer orange.", 0, "Es gibt auch lila, gelbe, weiße und rote Karotten.", "🥕", "k6"],
+      ["Delphine sind Fische.", 0, "Delphine sind Säugetiere: Sie atmen Luft und säugen ihre Babys mit Milch.", "🐬", "k6"],
+      ["Koalas schlafen oft bis zu 18 Stunden am Tag.", 1, "Eukalyptusblätter geben wenig Energie, deshalb ruhen Koalas sehr viel.", "🐨", "k6"],
+      ["Der Mond leuchtet von ganz allein wie eine Glühbirne.", 0, "Der Mond spiegelt nur das Licht der Sonne zu uns auf die Erde.", "🌙", "k6"],
+      ["Bienen haben fünf Augen.", 1, "Sie besitzen zwei große Facettenaugen und drei kleine Punktaugen oben auf dem Kopf.", "🐝", "k6"],
+      ["Ein Strauß steckt bei Gefahr seinen Kopf in den Sand.", 0, "Das ist ein Mythos! Strauße rennen bei Gefahr blitzschnell davon.", "🐦", "k6"],
+      ["Flamingos sind rosa, weil sie bestimmte Krebse und Algen fressen.", 1, "Die Farbstoffe aus der Nahrung färben ihre Federn rosa; Küken sind anfangs grau-weiß.", "🦩", "k6"],
+      ["Schnecken haben Tausende winzige Zähne.", 1, "Auf ihrer Raspelzunge sitzen oft mehrere Tausend mikroskopisch kleine Zähnchen.", "🐌", "k6"],
+      ["Goldfische vergessen alles nach drei Sekunden.", 0, "Goldfische können sich Dinge über Monate merken und sogar kleine Tricks lernen.", "🐠", "k6"],
+      ["Ein Blauwal ist größer als jeder Dinosaurier, der je gelebt hat.", 1, "Mit bis zu 33 Metern Länge ist der Blauwal das größte bekannte Tier der Erdgeschichte.", "🐳", "k6"],
+      ["Hunde schwitzen hauptsächlich über ihre Pfoten.", 1, "Sie haben kaum Schweißdrüsen am Körper; zur Abkühlung hecheln sie vor allem.", "🐶", "k6"],
+      ["Eulen können ihren Kopf komplett einmal im Kreis drehen (360 Grad).", 0, "Sie schaffen etwa 270 Grad in jede Richtung – sehr weit, aber nicht ganz rundherum.", "🦉", "k6"],
+      ["Ein Känguru kann nicht rückwärts hüpfen.", 1, "Sein großer Schwanz und die langen Hinterbeine verhindern das Rückwärtshüpfen.", "🦘", "k6"],
+      ["Wasser gefriert bei 0 Grad Celsius zu Eis.", 1, "Bei normalem Luftdruck wird reines Wasser bei 0 °C fest.", "❄️", "k6"],
+      ["Im Märchen „Schneewittchen“ gibt es genau sieben Zwerge.", 1, "Schneewittchen findet hinter den sieben Bergen das Haus der sieben Zwerge.", "🧚", "k6"],
+      ["In einem Schaltjahr hat der Februar 30 Tage.", 0, "Im Schaltjahr hat der Februar 29 Tage statt 28.", "📅", "k6"],
+      ["Pferde können nicht durch den Mund atmen.", 1, "Pferde atmen ausschließlich durch ihre Nüstern (Nase).", "🐴", "k6"],
+      ["Marienkäfer zeigen mit ihren Punkten an, wie alt sie sind.", 0, "Die Punkte hängen von der Marienkäfer-Art ab und bleiben das ganze Leben gleich.", "🐞", "k6"],
+      ["Ein Regenbogen entsteht, wenn Sonnenlicht durch Regentropfen scheint.", 1, "Die Tropfen zerlegen das weiße Sonnenlicht in alle bunten Regenbogenfarben.", "🌈", "k6"],
+      ["Schildkröten können aus ihrem Panzer herausklettern.", 0, "Der Panzer ist fest mit der Wirbelsäule und den Rippen der Schildkröte verwachsen.", "🐢", "k6"],
+      ["Ameisen können viel mehr tragen, als sie selbst wiegen.", 1, "Manche Ameisen schaffen das 10- bis 50-Fache ihres eigenen Körpergewichts.", "🐜", "k6"],
+      ["Ein Jahr auf der Erde hat genau 300 Tage.", 0, "Ein normales Jahr hat 365 Tage, ein Schaltjahr 366 Tage.", "🌍", "k6"],
+      ["Ein Nilpferd kann schneller laufen als ein Mensch.", 1, "Trotz seines Gewichts erreicht ein Nilpferd an Land kurzzeitig über 30 km/h.", "🦛", "k6"],
+      ["Schokolade wächst fertig in Tafeln auf dem Kakaobaum.", 0, "Am Kakaobaum wachsen Kakaoschoten mit Bohnen, aus denen erst Schokolade gemacht wird.", "🍫", "k6"],
+      ["Jeder Mensch hat einen einzigartigen Fingerabdruck.", 1, "Selbst eineiige Zwillinge haben unterschiedliche Fingerabdrücke.", "🖐️", "k6"],
+      ["Haie haben Knochen aus hartem Kalk wie wir Menschen.", 0, "Das Skelett von Haien besteht komplett aus biegsamem Knorpel.", "🦈", "k6"],
+      ["Pilze sind Pflanzen.", 0, "Pilze bilden ein eigenes Reich in der Natur – sie sind weder Pflanzen noch Tiere.", "🍄", "k6"],
+      ["Wilde Pinguine leben am Nordpol.", 0, "Wilde Pinguine leben auf der Südhalbkugel – vor allem in der Antarktis.", "🧊", "k6"],
+      ["Der Gepard ist das schnellste Landtier der Welt.", 1, "Im Sprint erreicht ein Gepard bis zu 100 km/h.", "🐆", "k6"],
+      ["Äpfel schwimmen auf Wasser.", 1, "Etwa ein Viertel eines Apfels besteht aus winzigen Luftkammern, deshalb geht er nicht unter.", "🍎", "k6"],
+      ["Kamele speichern in ihren Höckern pures Wasser.", 0, "In den Höckern speichern Kamele Fettreserven, kein flüssiges Wasser.", "🐪", "k6"],
+      ["Seepferdchen-Männchen bekommen die Babys.", 1, "Das Weibchen legt die Eier in die Bauchtasche des Männchens, das sie ausbrütet.", "🌊", "k6"],
+      ["Eine Giraffe hat genauso viele Halswirbel wie ein Mensch.", 1, "Beide haben genau 7 Halswirbel – die der Giraffe sind nur riesig lang.", "🦒", "k6"],
+      ["Stiere werden wütend, weil sie die Farbe Rot hassen.", 0, "Rinder können Rot gar nicht richtig sehen; sie reagieren auf das Wedeln des Tuchs.", "🐂", "k6"],
+      ["Eichhörnchen vergessen manchmal, wo sie ihre Nüsse vergraben haben.", 1, "Aus den vergessenen Nüssen wachsen im Frühling oft neue Bäume!", "🐿️", "k6"],
+      ["Ein Frosch trinkt Wasser mit dem Mund wie ein Hund.", 0, "Frösche nehmen Wasser direkt über ihre feuchte Haut auf.", "🐸", "k6"],
+      ["Alle Schlangen sind giftig.", 0, "Die meisten Schlangenarten auf der Welt sind völlig ungiftig.", "🐍", "k6"],
+      ["Ein Igel kann seine Stacheln wie Pfeile abschießen.", 0, "Igel können keine Stacheln schießen – sie rollen sich bei Gefahr einfach zu einer Kugel ein.", "🦔", "k6"],
+      ["Biber-Zähne wachsen ein Leben lang weiter.", 1, "Durch das Nagen an Holz werden die Zähne ständig abgenutzt und bleiben scharf.", "🦫", "k6"],
+      ["Ein Fuchs gehört zur Familie der Katzen.", 0, "Füchse gehören zur Familie der Hunde.", "🦊", "k6"],
+      ["Im Weltraum kann man Geräusche besonders laut hören.", 0, "Im Weltraum gibt es keine Luft – deshalb kann man dort gar nichts hören.", "🚀", "k6"],
+      ["Ein Wombat macht würfelförmigen Kot.", 1, "Durch die besondere Form seines Darms entstehen kleine Würfel, die nicht wegrollen.", "🐾", "k6"],
+      ["Schneeflocken haben meistens genau sechs Zacken.", 1, "Durch die Form der Wassermoleküle bilden Eiskristalle fast immer sechseckige Muster.", "❄️", "k6"],
+      ["Im Winter verlieren Tannenbäume alle ihre Nadeln.", 0, "Tannen sind immergrün und behalten ihre Nadeln auch im Winter.", "🌲", "k6"],
+      ["Eine Woche hat genau acht Tage.", 0, "Eine Woche hat genau sieben Tage: Montag bis Sonntag.", "📆", "k6"],
+      ["Der Weihnachtsmann und der Osterhase sind echte Tiere.", 0, "Beide sind erfundene Figuren aus schönen Bräuchen und Geschichten.", "🐇", "k6"],
+      ["Im Märchen „Rotkäppchen“ besucht das Mädchen seine Großmutter.", 1, "Rotkäppchen bringt seiner kranken Großmutter Kuchen und etwas zu trinken.", "🧺", "k6"],
+      ["Zucker schmeckt salzig.", 0, "Zucker schmeckt süß – Salz schmeckt salzig.", "🍬", "k6"],
+      ["Ein Elefant ist das größte Landtier der Erde.", 1, "Afrikanische Elefanten sind die größten und schwersten Tiere an Land.", "🐘", "k6"],
+      ["Hühner können Eier legen.", 1, "Hennen legen Eier – daraus schlüpfen Küken, wenn sie ausgebrütet werden.", "🐔", "k6"],
+      ["Im Sommer sind die Tage bei uns länger als im Winter.", 1, "Im Sommer geht die Sonne früh auf und erst spät am Abend wieder unter.", "🌞", "k6"],
+      ["Ein Fisch hat zwei Beine zum Laufen.", 0, "Fische haben Flossen zum Schwimmen, keine Beine.", "🐟", "k6"],
+      ["Milchzähne fallen aus, damit die neuen Zähne Platz haben.", 1, "Die bleibenden Zähne schieben von unten nach, bis die Milchzähne wackeln.", "🦷", "k6"],
+      ["Ein Regenschirm schützt bei Gewitter vor Blitzen.", 0, "Ein Regenschirm mit Metallspitze bietet bei Gewitter keinen Schutz vor Blitzen.", "☂️", "k6"],
+      ["Erdbeeren sind rot, wenn sie reif sind.", 1, "Unreife Erdbeeren sind grün-weiß, reife Erdbeeren leuchten rot.", "🍓", "k6"],
+      ["Ein Schwein kann fliegen.", 0, "Schweine haben keine Flügel und bleiben mit allen vier Füßen auf dem Boden.", "🐷", "k6"],
+      ["Im Frühling fangen viele Blumen wieder an zu blühen.", 1, "Wenn es wärmer wird und die Sonne öfter scheint, erwacht die Natur.", "🌷", "k6"],
+      ["Ein Auto braucht zum Fahren immer vier Lenkräder.", 0, "Ein Auto hat nur ein Lenkrad für die Person, die fährt.", "🚗", "k6"],
+      ["Faultiere können unter Wasser sehr lange die Luft anhalten.", 1, "Sie schlagen ihr Herz ganz langsam und schaffen bis zu 40 Minuten unter Wasser!", "🦥", "k6"],
+      ["Pinguine können Salzwasser trinken.", 1, "Eine besondere Drüse über ihren Augen filtert das Salz einfach wieder heraus.", "🐧", "k6"],
+      ["Ein Maulwurf lebt meistens unter der Erde.", 1, "Maulwürfe graben lange Tunnel unter Wiesen und fressen dort Regenwürmer.", "🐾", "k6"],
+      ["Die Farbe Lila entsteht, wenn man Blau und Rot mischt.", 1, "Blau und Rot ergeben zusammen ein schönes Lila (Violett).", "🎨", "k6"],
+      ["Katzen bellen wie Hunde.", 0, "Katzen miauen und schnurren – Hunde bellen.", "🐱", "k6"],
+      ["Ein Zebra hat schwarz-weiße Streifen.", 1, "Jedes Zebra hat sogar sein ganz eigenes Streifenmuster!", "🦓", "k6"],
+      ["Im Herbst fallen von vielen Laubbäumen die bunten Blätter ab.", 1, "So schützen sich die Bäume vor dem kalten Winter.", "🍂", "k6"],
+      ["Eine Stunde hat 100 Minuten.", 0, "Eine Stunde hat genau 60 Minuten.", "⏰", "k6"],
+      ["Die Erde dreht sich einmal am Tag um sich selbst.", 1, "Deshalb wechseln sich bei uns Tag und Nacht alle 24 Stunden ab.", "🌎", "k6"],
+
+      // ==================== K9: KINDER 9–12 JAHRE (80 Karten) ====================
+      ["Die Chinesische Mauer ist das einzige Bauwerk, das man vom Mond aus mit bloßem Auge sieht.", 0, "Vom Mond aus ist die Mauer viel zu schmal – selbst aus der Erdumlaufbahn ist sie kaum erkennbar.", "🏯", "k9"],
+      ["Ein Tag auf der Venus dauert länger als ein ganzes Venus-Jahr.", 1, "Die Venus dreht sich so langsam um sich selbst, dass eine Umdrehung länger dauert als ihr Umlauf um die Sonne.", "🪐", "k9"],
+      ["Der Mount Everest ist der höchste Berg der Erde über dem Meeresspiegel.", 1, "Mit rund 8.849 Metern Höhe ist er der höchste Gipfel über Normalnull.", "🏔️", "k9"],
+      ["Auf dem Mars ist der Sonnenuntergang bläulich.", 1, "Der feine Marsstaub streut rotes Licht weg und lässt blaues Licht durch.", "🔴", "k9"],
+      ["Die Sahara war vor rund 8.000 Jahren eine grüne Landschaft mit Seen.", 1, "Felsmalereien und Bodenproben zeigen, dass dort früher Giraffen, Nilpferde und Flüsse existierten.", "🏜️", "k9"],
+      ["Christoph Kolumbus war der erste Europäer, der Amerika betrat.", 0, "Wikinger unter Leif Eriksson erreichten Nordamerika schon rund 500 Jahre früher.", "⛵", "k9"],
+      ["Der Eiffelturm wird im Sommer bis zu 15 Zentimeter höher als im Winter.", 1, "Bei Hitze dehnt sich das Eisen aus, sodass der Turm messbar wächst.", "🗼", "k9"],
+      ["Australien ist breiter als der Mond.", 1, "Australien misst von West nach Ost etwa 4.000 km, der Durchmesser des Mondes beträgt rund 3.474 km.", "🦘", "k9"],
+      ["Kleopatra lebte zeitlich näher an der Erfindung des Smartphones als am Bau der Großen Pyramide.", 1, "Die Pyramide entstand um 2570 v. Chr., Kleopatra lebte um 50 v. Chr. – dazwischen lagen über 2.500 Jahre.", "🏛️", "k9"],
+      ["Bambus kann an einem einzigen Tag fast einen Meter wachsen.", 1, "Manche Riesenbambus-Arten gehören zu den am schnellsten wachsenden Pflanzen der Welt.", "🎋", "k9"],
+      ["Der Mensch nutzt im Alltag nur 10 Prozent seines Gehirns.", 0, "Gehirnscans zeigen, dass fast alle Bereiche des Gehirns im Laufe eines Tages aktiv sind.", "🧠", "k9"],
+      ["Die Freiheitsstatue in New York war ursprünglich kupferfarben, nicht grün.", 1, "Erst durch Luft und Regen bildete sich nach Jahren die grüne Patina.", "🗽", "k9"],
+      ["Ein Lichtjahr ist eine Einheit für Zeit.", 0, "Ein Lichtjahr misst eine Entfernung – nämlich die Strecke, die Licht in einem Jahr zurücklegt.", "✨", "k9"],
+      ["Der Pazifische Ozean ist größer als alle Kontinente der Erde zusammen.", 1, "Der Pazifik bedeckt fast ein Drittel der gesamten Erdoberfläche.", "🌍", "k9"],
+      ["Wikinger trugen im Kampf berühmte Helme mit großen Hörnern.", 0, "Archäologen haben keinen einzigen echten Wikinger-Kampfhelm mit Hörnern gefunden.", "🛡️", "k9"],
+      ["Auf dem Jupiter könnten über 1.300 Erden hineinpassen.", 1, "Jupiter ist mit Abstand der größte Planet unseres Sonnensystems.", "🪐", "k9"],
+      ["Schall breitet sich unter Wasser schneller aus als in der Luft.", 1, "Im Wasser ist Schall etwa viermal schneller als in der Luft.", "🔊", "k9"],
+      ["Die Hauptstadt von Australien ist Sydney.", 0, "Die Hauptstadt von Australien heißt Canberra.", "🗺️", "k9"],
+      ["Ein Kolibri kann rückwärts fliegen.", 1, "Durch seinen Flügelschlag in Form einer Acht kann er in der Luft stehen und rückwärts fliegen.", "🐦", "k9"],
+      ["Der menschliche Körper besteht zu über der Hälfte aus Wasser.", 1, "Bei Erwachsenen liegt der Wasseranteil meist zwischen 55 und 65 Prozent.", "💧", "k9"],
+      ["Eine Wolke wiegt fast gar nichts, weil sie einfach in der Luft schwebt.", 0, "Eine durchschnittliche Schönwetterwolke wiegt rund 500 Tonnen – so viel wie etwa 100 Elefanten.", "☁️", "k9"],
+      ["Der kleinste Knochen im menschlichen Körper liegt im Ohr.", 1, "Der Steigbügel im Mittelohr ist nur etwa 3 Millimeter klein.", "👂", "k9"],
+      ["Die Antarktis zählt als größte Wüste der Erde.", 1, "Eine Wüste wird über sehr wenig Niederschlag definiert – und in der Antarktis fällt extrem wenig Schnee.", "❄️", "k9"],
+      ["Albert Einstein fiel in der Schule in Mathematik durch.", 0, "Einstein war in Mathe und Physik sehr gut – das Schweizer Notensystem (6 = beste Note) wurde falsch verstanden.", "📐", "k9"],
+      ["Ein Blitz schlägt niemals zweimal an derselben Stelle ein.", 0, "Hohe Gebäude wie das Empire State Building werden jedes Jahr Dutzende Male getroffen.", "⚡", "k9"],
+      ["Die längste Grenze zwischen zwei Ländern liegt zwischen Kanada und den USA.", 1, "Sie ist knapp 8.900 Kilometer lang.", "🧭", "k9"],
+      ["Kartoffeln stammen ursprünglich aus Europa.", 0, "Kartoffeln kommen aus Südamerika (Anden) und wurden erst im 16. Jahrhundert nach Europa gebracht.", "🥔", "k9"],
+      ["Der Mond entfernt sich jedes Jahr ein paar Zentimeter von der Erde.", 1, "Pro Jahr wächst der Abstand um etwa 3,8 Zentimeter.", "🌕", "k9"],
+      ["Venedig besteht aus mehr als 100 kleinen Inseln.", 1, "Die Altstadt liegt auf über 118 Inseln, verbunden durch über 400 Brücken.", "🛶", "k9"],
+      ["Ein Straußenei ist das größte Vogelei der Welt.", 1, "Es wiegt rund 1,5 Kilogramm – so viel wie etwa 24 Hühnereier.", "🥚", "k9"],
+      ["In Island gibt es keine wild lebenden Stechmücken.", 1, "Durch schnelle Wechsel zwischen Frost und Tauwetter können sich Mückenlarven dort kaum entwickeln.", "🇮🇸", "k9"],
+      ["Der Polarstern ist der hellste Stern am gesamten Nachthimmel.", 0, "Der hellste Stern ist Sirius – der Polarstern liegt nur auf Platz 48.", "🌟", "k9"],
+      ["Ein Tintenfisch hat blaues Blut.", 1, "Statt Eisen nutzt sein Blut Kupfer für den Sauerstofftransport, was es bläulich färbt.", "🦑", "k9"],
+      ["Die Olympischen Spiele der Antike fanden in Rom statt.", 0, "Sie fanden in Olympia in Griechenland statt.", "🏅", "k9"],
+      ["Eine Banane ist ganz leicht radioaktiv.", 1, "Sie enthält natürliches Kalium-40, aber die Menge ist völlig harmlos.", "🍌", "k9"],
+      ["Der Erdkern ist in etwa so heiß wie die Oberfläche der Sonne.", 1, "Im inneren Erdkern herrschen Temperaturen von über 5.000 Grad Celsius.", "🌋", "k9"],
+      ["Die Hauptstadt von Brasilien ist Rio de Janeiro.", 0, "Seit 1960 ist Brasília die Hauptstadt Brasiliens.", "🇧🇷", "k9"],
+      ["Die Titanic sank auf ihrer Jungfernfahrt im Jahr 1912.", 1, "In der Nacht vom 14. auf den 15. April 1912 kollidierte sie mit einem Eisberg.", "🚢", "k9"],
+      ["Alle Planeten unseres Sonnensystems haben mindestens einen Mond.", 0, "Merkur und Venus haben gar keinen Mond.", "🌌", "k9"],
+      ["Ein Liter Wasser wiegt bei 4 Grad Celsius genau ein Kilogramm.", 1, "Bei 4 °C hat Wasser seine höchste Dichte.", "⚖️", "k9"],
+      ["Der älteste bekannte Baum der Welt ist über 4.800 Jahre alt.", 1, "Die Grannen-Kiefer „Methuselah“ in Kalifornien ist über 4.850 Jahre alt.", "🌲", "k9"],
+      ["Grönland ist größer als Afrika.", 0, "Auf vielen Weltkarten wirkt Grönland riesig, aber Afrika ist in Wahrheit rund 14-mal so groß!", "🗺️", "k9"],
+      ["Der Buchdruck mit beweglichen Lettern in Europa wurde von Johannes Gutenberg erfunden.", 1, "Um 1450 revolutionierte Gutenberg in Mainz die Herstellung von Büchern.", "📖", "k9"],
+      ["Die Luft, die wir einatmen, besteht hauptsächlich aus Sauerstoff.", 0, "Luft besteht zu etwa 78 % aus Stickstoff und nur zu rund 21 % aus Sauerstoff.", "💨", "k9"],
+      ["Ein Hai verliert im Laufe seines Lebens Tausende Zähne.", 1, "Hinter den vorderen Zähnen wachsen ständig neue Reihen nach.", "🦈", "k9"],
+      ["Der Vatikanstaat ist das kleinste anerkannte Land der Welt.", 1, "Er ist nur etwa 0,44 Quadratkilometer groß – kleiner als mancher Stadtpark.", "🏛️", "k9"],
+      ["Im Weltraum werden Astronauten ein paar Zentimeter größer.", 1, "Ohne Schwerkraft dehnt sich die Wirbelsäule aus – Astronauten wachsen kurzzeitig um bis zu 5 cm.", "🧑‍🚀", "k9"],
+      ["Der Amazonas-Regenwald liegt auf dem Kontinent Afrika.", 0, "Der Amazonas-Regenwald liegt in Südamerika.", "🌿", "k9"],
+      ["Ein klassischer Fußball hat 32 Felder (12 Fünfecke und 20 Sechsecke).", 1, "Dieses Muster nennt man auch Fußballkörper.", "⚽", "k9"],
+      ["Die Flagge von Nepal ist nicht rechteckig.", 1, "Sie besteht aus zwei übereinanderliegenden Dreiecken – weltweit einzigartig.", "🚩", "k9"],
+      ["Der tiefste Punkt der Weltmeere liegt über 10 Kilometer unter der Wasseroberfläche.", 1, "Das Challengertief im Marianengraben ist knapp 11.000 Meter tief.", "🌊", "k9"],
+      ["Pflanzen geben nachts genauso viel Sauerstoff ab wie tagsüber.", 0, "Für Fotosynthese brauchen sie Licht; nachts verbrauchen Pflanzen sogar etwas Sauerstoff.", "🌱", "k9"],
+      ["Die erste Mondlandung mit Menschen fand 1969 statt.", 1, "Am 20. Juli 1969 landete Apollo 11 auf dem Mond.", "🌙", "k9"],
+      ["Ein Tsunami entsteht meistens durch besonders starken Wind.", 0, "Tsunamis entstehen fast immer durch Seebeben, Vulkanausbrüche oder Erdrutsche unter Wasser.", "🌊", "k9"],
+      ["Der Nil fließt von Süden nach Norden.", 1, "Er entspringt in Ostafrika und mündet im Norden Ägyptens ins Mittelmeer.", "🧭", "k9"],
+      ["Das Periodensystem der Elemente hat mehr als 100 bekannte Elemente.", 1, "Aktuell umfasst es 118 anerkannte chemische Elemente.", "🧪", "k9"],
+      ["Ein Kompass zeigt immer exakt zum geografischen Nordpol.", 0, "Er zeigt zum magnetischen Nordpol, der einige Hundert Kilometer entfernt liegt.", "🧭", "k9"],
+      ["Die meisten Vulkane der Erde liegen unter Wasser.", 1, "Über 70 Prozent aller Vulkanausbrüche finden tief auf dem Meeresboden statt.", "🌋", "k9"],
+      ["Ein Strauß hat nur zwei Zehen an jedem Fuß.", 1, "Das macht ihn zum einzigen Vogel mit nur zwei Zehen – ideal zum schnellen Laufen.", "🐦", "k9"],
+      ["Die Sprache mit den meisten Muttersprachlern weltweit ist Englisch.", 0, "Mandarin-Chinesisch hat deutlich mehr Muttersprachler als Englisch.", "🗣️", "k9"],
+      ["Eis nimmt mehr Platz ein als die gleiche Menge flüssiges Wasser.", 1, "Deshalb platzen volle Glasflaschen im Gefrierfach – Wasser dehnt sich beim Gefrieren aus.", "🧊", "k9"],
+      ["Ein Kometenschweif zeigt immer weg von der Sonne.", 1, "Der Sonnenwind bläst Gas und Staub stets von der Sonne weg.", "☄️", "k9"],
+      ["Die Alpen erstrecken sich über genau zwei Länder.", 0, "Die Alpen liegen in acht Ländern (u. a. Deutschland, Österreich, Schweiz, Italien, Frankreich).", "⛰️", "k9"],
+      ["Ein Herz schlägt im Laufe eines Menschenlebens mehr als zwei Milliarden Mal.", 1, "Bei etwa 70 Schlägen pro Minute kommen in 80 Jahren rund 3 Milliarden Schläge zusammen.", "❤️", "k9"],
+      ["Spinnenblut ist leuchtend rot wie Menschenblut.", 0, "Spinnen nutzen Kupfer statt Eisen im Blut, weshalb es farblos bis leicht bläulich ist.", "🕷️", "k9"],
+      ["Der Tyrannosaurus Rex lebte zur selben Zeit wie die ersten Menschen.", 0, "Dinosaurier wie der T-Rex starben vor rund 66 Millionen Jahren aus – lange vor dem Menschen.", "🦖", "k9"],
+      ["Der längste Fluss in Deutschland ist der Rhein.", 1, "Der Rhein fließt auf rund 865 Kilometern durch Deutschland.", "🌊", "k9"],
+      ["Im Basketball bringt ein normaler Korbwurf genau fünf Punkte.", 0, "Ein normaler Feldkorb bringt 2 Punkte, ein Wurf von hinter der Dreierlinie 3 Punkte.", "🏀", "k9"],
+      ["Die Erde ist der dritte Planet von der Sonne aus gesehen.", 1, "Die Reihenfolge lautet: Merkur, Venus, Erde, Mars, Jupiter, Saturn, Uranus, Neptun.", "🌍", "k9"],
+      ["Ein Blitz ist heißer als die Oberfläche der Sonne.", 1, "Ein Blitz kann bis zu 30.000 Grad heiß werden – etwa fünfmal heißer als die Sonnenoberfläche.", "⚡", "k9"],
+      ["In Deutschland gibt es 16 Bundesländer.", 1, "Von Baden-Württemberg bis Thüringen bilden 16 Bundesländer Deutschland.", "🇩🇪", "k9"],
+      ["Ein Specht bekommt beim Hämmern keine Gehirnerschütterung.", 1, "Spezielle Knochen, Muskeln und seine lange Zunge federn die Erschütterung wie ein Stoßdämpfer ab.", "🐦", "k9"],
+      ["Die Olympischen Sommerspiele finden jedes Jahr statt.", 0, "Sie finden in der Regel alle vier Jahre statt.", "🏅", "k9"],
+      ["Der Mensch hat mehr Knochen als ein Neugeborenes.", 0, "Babys haben etwa 300 Knochen, viele wachsen später zusammen – Erwachsene haben rund 206.", "🦴", "k9"],
+      ["Die erste E-Mail der Welt wurde schon in den 1970er-Jahren verschickt.", 1, "Ray Tomlinson verschickte 1971 die erste Netzwerk-E-Mail mit dem @-Zeichen.", "📧", "k9"],
+      ["Ein Dinosaurier namens Stegosaurus hatte ein riesiges Gehirn so groß wie ein Fußball.", 0, "Sein Gehirn war überraschend winzig – etwa so groß wie eine Walnuss.", "🦖", "k9"],
+      ["Im Schach ist der König die Figur, die sich in jede Richtung beliebig weit bewegen darf.", 0, "Das ist die Dame! Der König darf immer nur ein Feld weit ziehen.", "♟️", "k9"],
+      ["Ein Eisberg schaut meist nur mit etwa einem Zehntel aus dem Wasser.", 1, "Rund 85 bis 90 Prozent eines Eisbergs liegen unsichtbar unter der Wasseroberfläche.", "🧊", "k9"],
+      ["Die Sonne geht immer exakt im Osten auf.", 0, "Nur zur Tagundnachtgleiche im Frühling und Herbst geht sie genau im Osten auf.", "🌅", "k9"],
+      ["Ein menschliches Haar wächst im Durchschnitt etwa einen Zentimeter pro Monat.", 1, "Das entspricht rund 12 Zentimetern pro Jahr.", "💇", "k9"],
+
+      // ==================== K13: JUGENDLICHE 13–17 JAHRE (80 Karten) ====================
+      ["Die Universität Oxford ist älter als das Reich der Azteken.", 1, "In Oxford wurde bereits um 1096 unterrichtet – Tenochtitlán entstand erst 1325.", "🎓", "k13"],
+      ["Haie gibt es auf der Erde schon länger als Bäume.", 1, "Erste Haie lebten vor über 400 Mio. Jahren, erste Bäume entstanden vor rund 350 Mio. Jahren.", "🦈", "k13"],
+      ["Napoleon Bonaparte war für seine Zeit außergewöhnlich klein.", 0, "Mit rund 1,68–1,70 m lag er sogar leicht über dem damaligen französischen Durchschnitt.", "🏛️", "k13"],
+      ["Ein Mensch teilt etwa 50 bis 60 Prozent seiner DNA mit einer Banane.", 1, "Viele grundlegende Zellfunktionen sind bei allen Lebewesen ähnlich genetisch codiert.", "🧬", "k13"],
+      ["Das Internet und das World Wide Web (WWW) sind exakt dasselbe.", 0, "Das Internet ist das weltweite Netzwerk; das WWW ist nur ein Dienst darauf.", "🌐", "k13"],
+      ["Die Farbe Orange wurde nach der Frucht Orange benannt – nicht umgekehrt.", 1, "Bevor die Frucht nach Europa kam, nannte man den Farbton oft einfach „Gelbrot“.", "🍊", "k13"],
+      ["Schwarze Löcher sind tatsächlich leere Löcher im Raum.", 0, "Sie sind extrem dicht zusammengepresste Materie mit enormer Schwerkraft.", "🕳️", "k13"],
+      ["Auf der Raumstation ISS erleben Astronauten etwa 16 Sonnenaufgänge pro Tag.", 1, "Die ISS umkreist die Erde in rund 90 Minuten einmal komplett.", "🛰️", "k13"],
+      ["Blei in Bleistiften besteht heute aus echtem, giftigem Blei.", 0, "Bleistiftminen bestehen aus Graphit und Ton – Blei war nie wirklich darin.", "✏️", "k13"],
+      ["Der menschliche Magen erneuert seine schützende Schleimhaut alle paar Tage.", 1, "Ohne diese ständige Erneuerung würde die starke Magensäure den eigenen Magen angreifen.", "🧪", "k13"],
+      ["Der höchste Berg unseres Sonnensystems steht auf der Erde.", 0, "Der Olympus Mons auf dem Mars ist mit rund 22 Kilometern fast dreimal so hoch wie der Mount Everest.", "🪐", "k13"],
+      ["Der Erfinder des Zauberwürfels brauchte selbst über einen Monat, um ihn erstmals zu lösen.", 1, "Ernő Rubik wusste 1974 anfangs selbst nicht, ob sich der Würfel überhaupt wieder lösen lässt.", "🧩", "k13"],
+      ["Antibiotika wirken genauso gut gegen Viren wie gegen Bakterien.", 0, "Antibiotika helfen nur gegen Bakterien – gegen Viren (wie Erkältungen) wirken sie nicht.", "💊", "k13"],
+      ["In einem Raum mit 23 zufälligen Personen liegt die Chance bei über 50 %, dass zwei am selben Tag Geburtstag haben.", 1, "Das berühmte Geburtstagsparadoxon stimmt mathematisch exakt.", "🎂", "k13"],
+      ["Die erste Programmiersprache bzw. der erste Algorithmus entstand erst nach dem Zweiten Weltkrieg.", 0, "Schon 1843 schrieb Ada Lovelace den ersten Algorithmus für Charles Babbages Rechenmaschine.", "💻", "k13"],
+      ["Wenn man ein Blatt Papier 42-mal falten könnte, wäre der Stapel dicker als die Entfernung zum Mond.", 1, "Durch exponentielles Wachstum (2 hoch 42) ergäbe sich eine Höhe von über 400.000 Kilometern.", "📄", "k13"],
+      ["Kaltes Wasser gefriert unter allen Umständen immer schneller als warmes Wasser.", 0, "Unter bestimmten Bedingungen kann warmes Wasser tatsächlich schneller gefrieren (Mpemba-Effekt).", "❄️", "k13"],
+      ["Der Name „Bluetooth“ geht auf einen echten Wikingerkönig zurück.", 1, "Harald Blauzahn vereinte Dänemark und Norwegen – so wie Bluetooth Geräte verbindet.", "📶", "k13"],
+      ["Die Statue „Der Denker“ von Rodin stützt ihr Kinn auf die geschlossene Faust.", 0, "Seine Hand ist leicht geöffnet und die Finger liegen an Kinn und Mund – ein klassischer Mandela-Effekt.", "🗿", "k13"],
+      ["Der Planet Saturn hätte eine geringere mittlere Dichte als flüssiges Wasser.", 1, "Theoretisch würde Saturn in einer riesigen Badewanne aus Wasser schwimmen.", "🪐", "k13"],
+      ["Der erste Mensch im Weltraum war Neil Armstrong.", 0, "Der erste Mensch im All war Juri Gagarin am 12. April 1961.", "🚀", "k13"],
+      ["Die olympischen Ringe stehen für fünf bestimmte Sportarten.", 0, "Sie symbolisieren die fünf Kontinente und die Verbundenheit der Welt.", "🏅", "k13"],
+      ["Glas ist bei Raumtemperatur eine extrem langsam fließende Flüssigkeit.", 0, "Glas ist ein amorpher Feststoff; alte Kirchenfenster sind unten nur wegen der Herstellung dicker.", "🪟", "k13"],
+      ["Die erste Webcam der Welt wurde erfunden, um eine Kaffeekanne zu beobachten.", 1, "Forscher in Cambridge wollten 1991 vom Schreibtisch aus sehen, ob noch Kaffee da war.", "☕", "k13"],
+      ["Der Name „Google“ entstand aus einem Tippfehler des mathematischen Begriffs „Googol“.", 1, "Ein Googol ist eine 1 mit 100 Nullen.", "🔍", "k13"],
+      ["Fingernägel und Haare wachsen nach dem Tod noch tagelang weiter.", 0, "Sie wachsen nicht weiter – die Haut trocknet nur ein und zieht sich zurück.", "🧪", "k13"],
+      ["Der kürzeste Krieg der Geschichte dauerte unter einer Stunde.", 1, "Der Britisch-Sansibarische Krieg 1896 dauerte nur etwa 38 bis 45 Minuten.", "⏱️", "k13"],
+      ["Auf dem Mond gibt es überhaupt keine Schwerkraft.", 0, "Auf dem Mond herrscht etwa ein Sechstel der Erdanziehungskraft.", "🌕", "k13"],
+      ["Die Freiheitsstatue war ein Geschenk Frankreichs an die USA.", 1, "Sie wurde 1886 eingeweiht.", "🗽", "k13"],
+      ["Der Mount Everest wächst jedes Jahr um einige Millimeter.", 1, "Weil die Indische Platte weiter gegen die Eurasische Platte drückt, hebt sich der Himalaya noch heute.", "🏔️", "k13"],
+      ["Die ersten Videospiele entstanden bereits in den 1950er-Jahren.", 1, "Frühe Experimente wie „OXO“ (1952) und „Tennis for Two“ (1958) liefen auf Laborcomputern.", "🎮", "k13"],
+      ["Ein menschliches Auge kann mehr Grüntöne unterscheiden als jede andere Farbe.", 1, "Evolutionär war es in Wäldern und Savannen besonders wichtig, feine Grüntöne zu erkennen.", "👁️", "k13"],
+      ["Die Hauptstadt von Kanada ist Toronto.", 0, "Die Hauptstadt Kanadas heißt Ottawa.", "🇨🇦", "k13"],
+      ["Die Erde ist im Januar der Sonne näher als im Juli.", 1, "Auf der Nordhalbkugel ist es im Januar trotzdem Winter, weil die Erdachse von der Sonne weg geneigt ist.", "🌍", "k13"],
+      ["Der Buchstabe „E“ ist der häufigste Buchstabe in der deutschen Sprache.", 1, "Rund 16 bis 17 Prozent aller Buchstaben in deutschen Texten sind ein E.", "🔤", "k13"],
+      ["In der Schwerelosigkeit brennt eine Kerzenflamme kugelförmig statt länglich.", 1, "Ohne Auftrieb steigt warme Luft nicht nach oben, sodass eine blaue Kugel entsteht.", "🕯️", "k13"],
+      ["Die erste SMS der Welt lautete „Hello World“.", 0, "Die erste SMS vom 3. Dezember 1992 lautete „Merry Christmas“.", "📱", "k13"],
+      ["Der größte lebende Organismus der Erde ist ein riesiger Pilz im Boden.", 1, "Ein Hallimasch-Pilzgeflecht in Oregon (USA) erstreckt sich über fast 9 Quadratkilometer.", "🍄", "k13"],
+      ["Die Titanic hatte einen vierten Schornstein, der nur zur Dekoration diente.", 1, "Nur drei Schornsteine leiteten Kesselrauch ab; der vierte diente als Belüftung und für die Optik.", "🚢", "k13"],
+      ["Der Äquator verläuft durch das Land Ecuador.", 1, "Das Land hat sogar seinen Namen vom Äquator erhalten.", "🌎", "k13"],
+      ["Die erste Raumsonde, die unser Sonnensystem verließ, war Voyager 1.", 1, "Sie startete 1977 und trat 2012 in den interstellaren Raum ein.", "🛰️", "k13"],
+      ["Der Name „Sandwich“ geht auf einen englischen Adligen zurück.", 1, "Der Earl of Sandwich ließ sich Fleisch zwischen Brotscheiben bringen, um weiterzuspielen.", "🥪", "k13"],
+      ["Die Geschwindigkeit des Lichts beträgt etwa 300.000 Kilometer pro Sekunde.", 1, "In einer Sekunde umrundet Licht die Erde rund 7,5-mal.", "💡", "k13"],
+      ["Der Schiefe Turm von Pisa stand bei seiner Fertigstellung kerzengerade.", 0, "Er begann sich schon während der Bauzeit im 12. Jahrhundert zu neigen.", "🏛️", "k13"],
+      ["Es gibt mehr mögliche Schachpartien als Atome im beobachtbaren Universum.", 1, "Die Shannon-Zahl schätzt die möglichen Partien auf über 10 hoch 120.", "♟️", "k13"],
+      ["Die Haut ist das schwerste Organ des menschlichen Körpers.", 1, "Bei einem Erwachsenen macht sie rund 15 % des Körpergewichts aus.", "🧬", "k13"],
+      ["Der Film „Titanic“ war der erste Film, der weltweit über eine Milliarde Dollar einspielte.", 1, "James Camerons Film knackte 1998 als erster diese Marke.", "🎬", "k13"],
+      ["Auf der Venus regnet es flüssiges Wasser.", 0, "In der Venus-Atmosphäre regnet es Schwefelsäure, die schon vor dem Boden verdampft.", "🪐", "k13"],
+      ["Ein Jahr hat genau 52 Wochen ohne Resttage.", 0, "52 × 7 ergibt 364 Tage – ein normales Jahr hat also 52 Wochen plus 1 Tag.", "📅", "k13"],
+      ["Der Mensch hat nur genau fünf Sinne.", 0, "Neben den 5 bekannten haben wir u. a. Gleichgewichts-, Temperatur- und Schmerzsinn.", "🧠", "k13"],
+      ["Die erste Ampel der Welt stand in London – noch vor der Erfindung des Autos.", 1, "1868 regelte eine gasbetriebene Ampel dort den Pferdekutschen-Verkehr.", "🚦", "k13"],
+      ["Der Amazonas hat keine einzige Brücke über seinen gesamten Hauptstrom.", 1, "Wegen seiner Breite, schwankender Wasserstände und sumpfiger Ufer gibt es dort keine Brücken.", "🌊", "k13"],
+      ["Ein Kubikmeter Gold wiegt weniger als ein Kleinwagen.", 0, "Gold ist extrem dicht: Ein Kubikmeter wiegt über 19 Tonnen – wie rund 15 Kleinwagen!", "🥇", "k13"],
+      ["Ein Laserstrahl besteht aus Schallwellen.", 0, "Ein Laser erzeugt stark gebündeltes, gleichförmiges Licht.", "🔦", "k13"],
+      ["Die erste Frau, die einen Nobelpreis gewann, war Marie Curie.", 1, "Sie erhielt 1903 den Physik- und 1911 sogar noch den Chemie-Nobelpreis.", "🏆", "k13"],
+      ["Der Name „Robot“ (Roboter) stammt ursprünglich aus einem Theaterstück.", 1, "Karel Čapek prägte ihn 1920 nach dem tschechischen Wort „robota“ (Fronarbeit).", "🤖", "k13"],
+      ["Die Sonne wird irgendwann zu einem Schwarzen Loch.", 0, "Dafür hat unsere Sonne zu wenig Masse – sie wird zu einem Roten Riesen und dann Weißen Zwerg.", "☀️", "k13"],
+      ["Die Hauptstadt der Schweiz ist offiziell Zürich.", 0, "Die Bundesstadt (de-facto-Hauptstadt) der Schweiz ist Bern.", "🇨🇭", "k13"],
+      ["Der erste Kinofilm mit Ton erschien erst 1950.", 0, "Schon 1927 feierte „The Jazz Singer“ als erster großer abendfüllender Tonfilm Premiere.", "🎞️", "k13"],
+      ["Ein Regenbogen ist von einem Flugzeug aus betrachtet eigentlich ein voller Kreis.", 1, "Vom Boden aus versperrt uns nur der Horizont die untere Hälfte.", "🌈", "k13"],
+      ["Die Erde dreht sich am Äquator mit über 1.600 km/h um ihre eigene Achse.", 1, "Wir merken davon nichts, weil sich die gesamte Atmosphäre gleichmäßig mitdreht.", "🌍", "k13"],
+      ["Ein Kompass funktioniert im tiefen Weltraum weit entfernt von Planeten problemlos.", 0, "Ohne ein Magnetfeld richtet sich die Kompassnadel nirgendwohin aus.", "🧭", "k13"],
+      ["Das erste YouTube-Video der Welt zeigte einen kurzen Besuch im Zoo.", 1, "„Me at the zoo“ wurde im April 2005 von Mitgründer Jawed Karim hochgeladen.", "📹", "k13"],
+      ["Diamanten entstehen direkt aus gepresster Steinkohle.", 0, "Naturdiamanten entstanden tief im Erdmantel aus Kohlenstoff, lange bevor es Kohle gab.", "💎", "k13"],
+      ["Ein Gramm DNA könnte theoretisch mehrere Hundert Millionen Gigabyte Daten speichern.", 1, "DNA gilt als das dichteste bekannte Speichermedium der Natur.", "🧬", "k13"],
+      ["Der Film „Toy Story“ (1995) war der erste vollständig computeranimierte Kinofilm.", 1, "Pixars Film schrieb damit Filmgeschichte.", "🎬", "k13"],
+      ["Im Meer gibt es mehr Gold gelöst als jemals an Land gefördert wurde.", 1, "Es sind Millionen Tonnen, allerdings so extrem verdünnt, dass sich der Abbau nicht lohnt.", "🌊", "k13"],
+      ["Alle Fingerabdrücke verschwinden dauerhaft, wenn man sich leicht verbrennt.", 0, "Nach oberflächlichen Verletzungen wächst genau dasselbe Muster wieder nach.", "🖐️", "k13"],
+      ["Ein Blitz entsteht immer nur zwischen Wolke und Erdboden.", 0, "Die meisten Blitze entladen sich innerhalb einer Wolke oder zwischen zwei Wolken.", "⚡", "k13"],
+      ["Die Menschheit hat bisher weniger als 30 % des Meeresbodens hochauflösend kartiert.", 1, "Wir kennen Mond und Mars detaillierter als große Teile unserer eigenen Tiefsee.", "🌊", "k13"],
+      ["Der Erfinder des Telefons war Thomas Edison.", 0, "Als Pioniere gelten Alexander Graham Bell, Antonio Meucci und Philipp Reis – nicht Edison.", "☎️", "k13"],
+      ["Die Erfinder der Jeans (Levi Strauss & Jacob Davis) ließen die Kupfernieten patentieren.", 1, "1873 erhielten sie das Patent auf die genieteten Arbeitshosen.", "👖", "k13"],
+      ["Ein Mensch verliert jeden Tag etwa 50 bis 100 Kopfhaare – das ist völlig normal.", 1, "Da ständig neue Haare nachwachsen, bleibt die Haarpracht im Gleichgewicht.", "💇", "k13"],
+      ["Der Name „Bluetooth“ hat mit blauen Zähnen von Tieren zu tun.", 0, "Er geht auf den Wikingerkönig Harald Blauzahn zurück.", "📶", "k13"],
+      ["Ein Pfund Federn wiegt genauso viel wie ein Pfund Eisen.", 1, "Beide wiegen exakt 500 Gramm – nur das Volumen ist verschieden.", "⚖️", "k13"],
+      ["Die meisten Erdbeben finden an den Rändern der Erdplatten statt.", 1, "Dort reiben, drücken oder verschieben sich die tektonischen Platten gegeneinander.", "🌍", "k13"],
+      ["Schall kann durch ein Vakuum reisen, wenn er laut genug ist.", 0, "Ohne Medium (Gas, Flüssigkeit oder Feststoff) gibt es keinerlei Schallübertragung.", "🔇", "k13"],
+      ["Die alten Ägypter benutzten bereits eine Art Zahnpasta.", 1, "Sie mischten unter anderem Asche, Bimsstein, Eierschalen und Myrrhe.", "🏺", "k13"],
+      ["Ein Mensch verbringt rund ein Drittel seines Lebens mit Schlafen.", 1, "Bei durchschnittlich 7 bis 8 Stunden Schlaf pro Nacht kommt genau etwa ein Drittel zusammen.", "😴", "k13"],
+      ["Die Mona Lisa hat keine Augenbrauen, weil Leonardo da Vinci sie vergessen hat.", 0, "Analysen zeigen, dass sie ursprünglich feine Augenbrauen hatte, die über die Jahrhunderte verblassten.", "🎨", "k13"],
+
+      // ==================== FAM: ERWACHSENE FAMILIENGERECHT (70 Karten) ====================
+      ["Kaffee entzieht dem Körper netto mehr Wasser, als man mit ihm aufnimmt.", 0, "Moderne Studien zeigen: Bei regelmäßigem Konsum zählt Kaffee ganz normal zur Flüssigkeitsbilanz.", "☕", "fam"],
+      ["Die berühmte „5-Sekunden-Regel“ für heruntergefallenes Essen ist wissenschaftlich bestätigt.", 0, "Bakterien übertragen sich in Bruchteilen einer Sekunde – besonders auf feuchte Lebensmittel.", "🍕", "fam"],
+      ["In Singapur ist der Verkauf von normalem Kaugummi seit 1992 stark eingeschränkt bzw. verboten.", 1, "Nur medizinischer Kaugummi aus der Apotheke ist erlaubt.", "⚖️", "fam"],
+      ["Der Begriff „Espresso“ bedeutet auf Italienisch wörtlich „schnell“.", 0, "Er leitet sich von „esprimere“ (auspressen) ab – gemeint ist das Herauspressen mit hohem Druck.", "☕", "fam"],
+      ["Wasabi in europäischen Sushi-Restaurants besteht meistens hauptsächlich aus gefärbtem Meerrettich.", 1, "Echter japanischer Wasabi ist extrem teuer und verliert gerieben sehr schnell sein Aroma.", "🍣", "fam"],
+      ["In der Schweiz ist es verboten, nur ein einzelnes Meerschweinchen zu halten.", 1, "Das Schweizer Tierschutzgesetz stuft sie als soziale Tiere ein, die mindestens zu zweit gehalten werden müssen.", "⚖️", "fam"],
+      ["Schwarzer Tee und grüner Tee stammen von derselben Pflanzenart.", 1, "Beide kommen von Camellia sinensis – der Unterschied liegt in der Verarbeitung und Oxidation.", "🍵", "fam"],
+      ["Spinat hat tatsächlich zehnmal mehr Eisen als anderes grünes Gemüse.", 0, "Das war ein jahrzehntelanger Mythos durch Verwechslung von Frisch- und Trockengewicht.", "🥬", "fam"],
+      ["Salz im Kochwasser sorgt dafür, dass Nudeln schneller kochen, weil das Wasser früher siedet.", 0, "Salz erhöht den Siedepunkt sogar minimal – es dient vor allem dem Geschmack.", "🍝", "fam"],
+      ["In Italien gilt es traditionell als unüblich, nach 11 Uhr vormittags noch Cappuccino zu bestellen.", 1, "Warme Milch gilt dort als schwer nach Mahlzeiten – nachmittags trinkt man eher Espresso.", "☕", "fam"],
+      ["Olivenöl darf niemals zum Braten erhitzt werden, weil es sofort giftig wird.", 0, "Hochwertiges natives Olivenöl hält Temperaturen bis ca. 180–190 °C gut aus.", "🫒", "fam"],
+      ["Die Beatles hatten in ihrer frühen Hamburger Zeit fünf feste Mitglieder.", 1, "Neben John, Paul, George und Pete Best spielte damals noch Stuart Sutcliffe am Bass.", "🎸", "fam"],
+      ["Kaltgepresstes Kokosöl besteht hauptsächlich aus ungesättigten Fettsäuren.", 0, "Kokosöl besteht zu über 80 % aus gesättigten Fettsäuren.", "🥥", "fam"],
+      ["In Großbritannien gehört jeder nicht markierte Höckerschwan auf offenen Gewässern traditionell der Krone.", 1, "Das alte königliche Vorrecht wird heute noch symbolisch beim „Swan Upping“ gepflegt.", "🦢", "fam"],
+      ["Ein Espresso enthält pro Tasse deutlich mehr Koffein als eine normale Tasse Filterkaffee.", 0, "Wegen der kleinen Menge (ca. 30 ml) hat eine große Tasse Filterkaffee meist mehr Koffein.", "☕", "fam"],
+      ["Schärfe (wie bei Chili) ist kein eigener Geschmack, sondern ein Schmerz- und Hitzereiz.", 1, "Capsaicin aktiviert Wärmerezeptoren im Mund, die dem Gehirn „heiß/scharf“ melden.", "🌶️", "fam"],
+      ["Weißer Pfeffer und schwarzer Pfeffer stammen von zwei völlig verschiedenen Pflanzen.", 0, "Beide kommen vom selben Pfefferstrauch – schwarzer ist unreif getrocknet, weißer ist reif und geschält.", "🧂", "fam"],
+      ["In Schweden gibt es ein eigenes Wort („Lagom“) für „nicht zu viel, nicht zu wenig – genau richtig“.", 1, "Das Konzept prägt dort Alltag, Design und Arbeitskultur.", "🇸🇪", "fam"],
+      ["Safran ist nach Gewicht das teuerste Gewürz der Welt.", 1, "Für ein Kilogramm müssen rund 150.000 bis 200.000 Krokusblüten von Hand geerntet werden.", "🌼", "fam"],
+      ["Der Geschmackssinn lässt bei Schnupfen nach, weil wir rund 80 % unseres „Geschmacks“ eigentlich riechen.", 1, "Die Zunge erkennt nur Grundrichtungen; feine Aromen nimmt die Nase wahr.", "👃", "fam"],
+      ["Die berühmte Berliner Currywurst wurde erst in den 1980er-Jahren erfunden.", 0, "Herta Heuwer kreierte die Soße bereits 1949 in Berlin-Charlottenburg.", "🌭", "fam"],
+      ["In Japan ist Trinkgeld im Restaurant oft unüblich und kann sogar als unhöflich missverstanden werden.", 1, "Guter Service gilt dort als selbstverständlich.", "🇯🇵", "fam"],
+      ["Die Farbe „Magenta“ existiert als einzelne Wellenlänge im natürlichen Regenbogen-Spektrum.", 0, "Magenta entsteht erst in unserem Gehirn, wenn gleichzeitig rotes und blaues Licht auf die Netzhaut trifft.", "🎨", "fam"],
+      ["Parmesan (Parmigiano Reggiano) ist streng genommen nicht vegetarisch.", 1, "Für die traditionelle Herstellung wird tierisches Lab aus Kälbermägen verwendet.", "🧀", "fam"],
+      ["ABBA lehnte im Jahr 2000 ein Angebot von einer Milliarde Dollar für eine Comeback-Tour ab.", 1, "Die vier Mitglieder sagten geschlossen ab, weil sie nicht wieder auf Tournee gehen wollten.", "🎵", "fam"],
+      ["In Frankreich ist es per Gesetz verboten, ein Schwein „Napoleon“ zu nennen.", 0, "Das ist eine berühmte urbane Legende – ein solches Gesetz existiert nicht.", "⚖️", "fam"],
+      ["Trüffel wachsen an den Ästen alter Eichen.", 0, "Trüffel sind unterirdische Pilze, die an den Wurzeln von Bäumen wachsen.", "🍄", "fam"],
+      ["Der Begriff „O.K.“ (Okay) stammt aus dem 19. Jahrhundert als witzige Abkürzung für „oll korrect“.", 1, "In den 1830er-Jahren waren absichtlich falsch geschriebene Abkürzungen in Boston ein Trend.", "👌", "fam"],
+      ["Ein Diamant kann mit einem Hammer nicht zerschlagen werden.", 0, "Härte ist nicht gleich Zähigkeit: Ein gezielter Hammerschlag kann einen Diamanten spalten.", "💎", "fam"],
+      ["Ein „Ristretto“ enthält mehr Wasser als ein normaler Espresso.", 0, "Ristretto bedeutet „eingeschränkt“ – er wird mit deutlich weniger Wasser zubereitet.", "☕", "fam"],
+      ["Die „Mona Lisa“ wurde 1911 aus dem Louvre gestohlen und war über zwei Jahre verschwunden.", 1, "Erst dieser spektakuläre Diebstahl machte das Gemälde weltweit so berühmt.", "🖼️", "fam"],
+      ["Zartbitterschokolade enthält Koffein und den verwandten Stoff Theobromin.", 1, "Je höher der Kakaoanteil, desto mehr dieser anregenden Stoffe sind enthalten.", "🍫", "fam"],
+      ["Honig darf Babys unter einem Jahr bedenkenlos gegeben werden.", 0, "Honig kann Bakteriensporen enthalten, die für Säuglinge unter 12 Monaten gefährlich sind.", "🍯", "fam"],
+      ["Die „Goldene Stunde“ in der Fotografie bezeichnet die Mittagssonne um 12 Uhr.", 0, "Sie bezeichnet das warme Licht kurz nach Sonnenaufgang und kurz vor Sonnenuntergang.", "📸", "fam"],
+      ["Das Wort „Quarantäne“ leitet sich von der italienischen Zahl 40 (quaranta) ab.", 1, "Im mittelalterlichen Venedig mussten Schiffe zur Pest-Abwehr 40 Tage vor Anker liegen.", "⛵", "fam"],
+      ["In der Raumfahrt wurde der „Space Pen“ für Millionen Dollar von der NASA entwickelt.", 0, "Der Stift wurde privat von Paul Fisher entwickelt und für wenige Dollar pro Stück verkauft.", "🚀", "fam"],
+      ["In Deutschland ist es verboten, auf der Autobahn wegen leerem Tank liegen zu bleiben.", 1, "Spritmangel gilt als vermeidbar und stellt eine Ordnungswidrigkeit dar.", "🚗", "fam"],
+      ["Die Börse an der Wall Street hat ihren Namen von einer echten Verteidigungsmauer.", 1, "Niederländische Siedler errichteten dort im 17. Jahrhundert eine Palisadenmauer.", "📈", "fam"],
+      ["Ein „Déjà-vu“ entsteht meist durch eine kleine zeitliche Überschneidung im Gedächtnissystem.", 1, "Das Gehirn stuft einen gerade erlebten Eindruck fälschlich als alte Erinnerung ein.", "🧠", "fam"],
+      ["Beim „Multitasking“ erledigt das Gehirn zwei komplexe Aufgaben wirklich gleichzeitig ohne Verlust.", 0, "Das Gehirn schaltet nur extrem schnell hin und her, was Zeit kostet und Fehler erhöht.", "🧠", "fam"],
+      ["Die erste Kreditkarte (Diners Club, 1950) entstand, nachdem jemand sein Portemonnaie im Restaurant vergaß.", 1, "Frank McNamara hatte danach die Idee für eine bargeldlose Club-Karte.", "💳", "fam"],
+      ["In Deutschland gilt das „Rechtsfahrgebot“ auch auf dreispurigen Autobahnen.", 1, "Dauerhaftes Mittelspurfahren trotz freier rechter Spur ist eine Ordnungswidrigkeit.", "🚗", "fam"],
+      ["Die längste Amtszeit eines deutschen Bundeskanzlers hatten Helmut Kohl und Angela Merkel mit je rund 16 Jahren.", 1, "Helmut Kohl regierte 5.870 Tage, Angela Merkel 5.860 Tage – fast gleich lang.", "🏛️", "fam"],
+      ["Die Stadt Istanbul liegt gleichzeitig auf zwei Kontinenten.", 1, "Der Bosporus trennt den europäischen und den asiatischen Teil der Stadt.", "🌍", "fam"],
+      ["Eine Tomate hat mehr Gene als ein Mensch.", 1, "Tomaten besitzen rund 31.000 Gene, Menschen etwa 20.000 bis 25.000.", "🍅", "fam"],
+      ["Das kleinste Land Europas ist Monaco.", 0, "Der Vatikanstaat (0,44 km²) ist noch kleiner als Monaco (ca. 2 km²).", "🗺️", "fam"],
+      ["Die Olympische Fackel brennt sogar unter Wasser.", 0, "Normale Fackeln gehen aus; nur speziell entwickelte Unterwasser-Fackeln (z. B. 2000 in Australien) brennen dort.", "🔥", "fam"],
+      ["Der Mensch vergisst die meisten seiner Träume innerhalb weniger Minuten nach dem Aufwachen.", 1, "Ohne sofortiges Aufschreiben verblassen rund 90 % der Trauminhalte sehr schnell.", "😴", "fam"],
+      ["Die Sprache mit den meisten offiziellen Wörtern ist Deutsch.", 0, "Wörter lassen sich kaum fair zählen, aber im Deutschen entstehen durch Zusammensetzungen theoretisch unendlich viele.", "📚", "fam"],
+      ["Ein Krokodil kann älter als 70 Jahre werden.", 1, "Große Arten wie das Leisten- oder Nilkrokodil erreichen oft 70 bis über 80 Jahre.", "🐊", "fam"],
+      ["Der Erfinder der Pringles-Dose wurde teilweise in einer Pringles-Dose beigesetzt.", 1, "Fred Baur war so stolz auf sein Design, dass seine Familie seinen Wunsch 2008 erfüllte.", "🥔", "fam"],
+      ["In Venedig sind alle Gondeln traditionell schwarz gestrichen.", 1, "Ein Gesetz aus dem 17. Jahrhundert schrieb Schwarz vor, um protzigen Luxus einzudämmen.", "🛶", "fam"],
+      ["Das Wort „Ketchup“ stammt ursprünglich aus den USA.", 0, "Es leitet sich vermutlich von einem chinesischen Wort („kê-tsiap“) für eine würzige Fischsoße ab.", "🍅", "fam"],
+      ["Ein Mensch atmet im Durchschnitt über 15.000-mal am Tag ein und aus.", 1, "Bei etwa 12 bis 16 Atemzügen pro Minute kommt man auf rund 20.000 Atemzüge täglich.", "💨", "fam"],
+      ["Die Titanic hatte genügend Rettungsboote für alle Passagiere an Bord.", 0, "Es gab nur Plätze für etwa die Hälfte der über 2.200 Menschen an Bord.", "🚢", "fam"],
+      ["Der erste gedruckte Duden erschien im Jahr 1880.", 1, "Konrad Duden veröffentlichte 1880 das „Vollständige Orthographische Wörterbuch“.", "📖", "fam"],
+      ["In Deutschland gibt es mehr als 1.500 verschiedene Bierbrauereien.", 1, "Deutschland zählt zu den Ländern mit der größten Brauereivielfalt weltweit.", "🥨", "fam"],
+      ["Die Chinesische Mauer ist eine einzige, komplett ununterbrochene Mauer.", 0, "Sie besteht aus vielen verschiedenen Abschnitten und Befestigungen aus unterschiedlichen Epochen.", "🏯", "fam"],
+      ["Ein einzelner Regentropfen hat beim Fallen die Form einer spitzen Träne.", 0, "Durch den Luftwiderstand sind größere Regentropfen unten abgeflacht – eher wie ein kleines Brötchen.", "🌧️", "fam"],
+      ["Die Erde hat mehr Bäume als es Sterne in unserer Milchstraße gibt.", 1, "Auf der Erde stehen schätzungsweise 3 Billionen Bäume – die Milchstraße hat ca. 100 bis 400 Milliarden Sterne.", "🌳", "fam"],
+      ["Das Morsealphabet wurde von Samuel Morse zusammen mit Alfred Vail entwickelt.", 1, "Es ermöglichte ab den 1840er-Jahren die schnelle Telegrafie über weite Strecken.", "📡", "fam"],
+      ["Ein Eisbär und ein Pinguin begegnen sich in der Natur regelmäßig.", 0, "Eisbären leben in der Arktis (Norden), Pinguine auf der Südhalbkugel.", "❄️", "fam"],
+      ["Die meisten Menschen blinzeln beim Lesen am Bildschirm seltener als normal.", 1, "Dadurch werden die Augen schneller trocken – kurze Pausen helfen.", "👀", "fam"],
+      ["Der längste Eisenbahntunnel der Welt liegt in Japan.", 0, "Der Gotthard-Basistunnel in der Schweiz ist mit 57 Kilometern der längste der Welt.", "🚆", "fam"],
+      ["Ein Regenbogen kann auch nachts durch Mondlicht entstehen.", 1, "Sogenannte Mondregenbögen sind selten und wirken für das Auge meist weißlich.", "🌙", "fam"],
+      ["Die Freiheitsstatue steht im US-Bundesstaat Kalifornien.", 0, "Sie steht auf Liberty Island im Hafen von New York.", "🗽", "fam"],
+      ["Eine Giraffe schläft oft weniger als zwei Stunden am Tag.", 1, "Sie macht meist nur kurze Nickerchen von wenigen Minuten, um wachsam zu bleiben.", "🦒", "fam"],
+      ["Der Name „Adidas“ setzt sich aus dem Namen des Gründers Adolf („Adi“) Dassler zusammen.", 1, "Sein Bruder Rudolf gründete übrigens die Konkurrenzmarke Puma.", "👟", "fam"],
+      ["In einem Schaltjahr hat der Monat September 31 Tage.", 0, "Der September hat immer 30 Tage – nur der Februar bekommt den 29. Tag.", "📅", "fam"],
+      ["Die älteste noch existierende Brauerei der Welt liegt in Bayern.", 1, "Die Bayerische Staatsbrauerei Weihenstephan in Freising besteht seit dem Jahr 1040.", "🏛️", "fam"],
+
+      // ==================== ERW: ERWACHSENE AB 18 (70 Karten) ====================
+      ["Champagner darf nur so heißen, wenn er aus der französischen Region Champagne stammt.", 1, "Der Name ist streng geschützt; Schaumweine aus anderen Regionen heißen z. B. Crémant, Cava oder Sekt.", "🥂", "erw"],
+      ["Rotwein enthält automatisch immer mehr Alkohol als Weißwein.", 0, "Der Alkoholgehalt hängt vom Zuckergehalt der Trauben ab – viele Weißweine sind stärker als leichte Rotweine.", "🍷", "erw"],
+      ["Alkohol wärmt den Körper bei Kälte nachhaltig von innen auf.", 0, "Er weitet nur die Hautgefäße – man fühlt sich kurz warm, verliert aber gefährlich schnell Körperwärme.", "🥃", "erw"],
+      ["Der „Placebo-Effekt“ kann sogar wirken, wenn Patienten wissen, dass sie ein Scheinmedikament nehmen.", 1, "Studien mit „Open-Label-Placebos“ zeigen messbare Besserungen, z. B. bei Schmerzen.", "💊", "erw"],
+      ["Ein „Konterbier“ am nächsten Morgen baut den Restalkohol im Blut schneller ab.", 0, "Die Leber baut Alkohol konstant ab (ca. 0,1–0,15 ‰/Std.) – neues Bier verzögert den Kater nur.", "🍺", "erw"],
+      ["Der „Bystander-Effekt“ beschreibt, dass Menschen eher helfen, wenn viele andere zusehen.", 0, "Genau umgekehrt: Je mehr Zuschauer anwesend sind, desto weniger verantwortlich fühlt sich der Einzelne.", "🧠", "erw"],
+      ["Der „Dunning-Kruger-Effekt“ beschreibt, dass Menschen mit wenig Wissen ihre Fähigkeiten oft überschätzen.", 1, "Um eigene Fehler zu erkennen, braucht man genau das Fachwissen, das einem noch fehlt.", "🧠", "erw"],
+      ["Ein Naturkorken garantiert automatisch, dass ein Wein besser ist als einer mit Schraubverschluss.", 0, "Schraubverschlüsse verhindern zuverlässig Korkschmecker (TCA) und werden auch für Spitzenweine genutzt.", "🍾", "erw"],
+      ["In Deutschland ist der Ausbruch aus dem Gefängnis an sich nicht strafbar.", 1, "Das Streben nach Freiheit ist straffrei – fast immer sind aber Begleittaten wie Sachbeschädigung strafbar.", "⚖️", "erw"],
+      ["Das „Reinheitsgebot“ von 1516 erwähnte ursprünglich noch keine Hefe.", 1, "Man wusste 1516 noch nichts von Hefepilzen als Mikroorganismen; erlaubt waren Wasser, Hopfen und Gerste.", "🍺", "erw"],
+      ["Der „Barnum-Effekt“ erklärt, warum sich Menschen in allgemeinen Horoskopen so genau wiedererkennen.", 1, "Vage, positive Aussagen wirken auf uns erstaunlich persönlich zugeschnitten.", "🔮", "erw"],
+      ["Der „Streisand-Effekt“ tritt auf, wenn der Versuch, etwas zu verheimlichen, es erst recht berühmt macht.", 1, "Barbra Streisand klagte 2003 gegen ein Luftbild ihres Hauses – erst dadurch sahen es Hunderttausende.", "📸", "erw"],
+      ["Champagner-Flaschen haben die tiefe Boden-Einbuchtung (Punt), damit weniger Wein hineinpasst.", 0, "Sie erhöht vor allem die Druckstabilität gegen rund 6 Bar Kohlensäuredruck – der Inhalt beträgt genormt 0,75 l.", "🍾", "erw"],
+      ["In Deutschland muss ein Vertrag fast immer schriftlich geschlossen werden, um gültig zu sein.", 0, "Es gilt grundsätzlich Formfreiheit: Auch mündliche Verträge sind bindend (Ausnahmen z. B. Immobilien).", "⚖️", "erw"],
+      ["Der „Sunk-Cost-Fehlschluss“ bringt Menschen dazu, an schlechten Entscheidungen festzuhalten, weil schon viel investiert wurde.", 1, "Etwa wenn man einen langweiligen Film zu Ende schaut, nur weil das Ticket teuer war.", "💸", "erw"],
+      ["Der Film „Der Pate“ verwendet im gesamten Film kein einziges Mal das Wort „Mafia“.", 1, "Auf Wunsch italo-amerikanischer Organisationen wurde das Wort aus dem Drehbuch gestrichen.", "🎬", "erw"],
+      ["Ein „Blackout“ nach starkem Alkoholkonsum löscht bereits gespeicherte Erinnerungen für immer.", 0, "Alkohol blockiert den Hippocampus, sodass neue Erlebnisse gar nicht erst ins Langzeitgedächtnis geschrieben werden.", "🧠", "erw"],
+      ["In Deutschland ist das Fotografieren von Menschen im öffentlichen Raum ohne Erlaubnis grundsätzlich immer erlaubt.", 0, "Das Recht am eigenen Bild schützt Personen – Ausnahmen gelten nur eng begrenzt (z. B. Beiwerk).", "📸", "erw"],
+      ["Schottischer „Whisky“ schreibt sich traditionell ohne „e“, irischer meist „Whiskey“.", 1, "Schottland, Kanada und Japan nutzen „Whisky“, Irland und die USA überwiegend „Whiskey“.", "🥃", "erw"],
+      ["Der „Halo-Effekt“ führt dazu, dass wir attraktiven Menschen unbewusst oft auch mehr Kompetenz zuschreiben.", 1, "Ein einzelnes positives Merkmal überstrahlt dabei die gesamte Bewertung einer Person.", "✨", "erw"],
+      ["Ein „Schneeballsystem“ funktioniert dauerhaft, solange gute Produkte verkauft werden.", 0, "Es bricht mathematisch zwangsläufig zusammen, weil alte Anleger nur mit dem Geld neuer Teilnehmer bezahlt werden.", "💸", "erw"],
+      ["Der „Ankereffekt“ sorgt dafür, dass eine zuerst genannte Zahl unsere Preisbewertung stark beeinflusst.", 1, "Selbst willkürliche Zahlen können im Unterbewusstsein als Referenzpunkt wirken.", "🏷️", "erw"],
+      ["Ein „Kater“ nach Alkohol entsteht ausschließlich durch Flüssigkeitsmangel.", 0, "Neben Dehydration spielen Abbauprodukte wie Acetaldehyd, Schlafstörungen und Entzündungen eine große Rolle.", "🥂", "erw"],
+      ["Der „Nocebo-Effekt“ ist das negative Gegenstück zum Placebo: Erwartete Nebenwirkungen treten häufiger auf.", 1, "Allein das intensive Lesen langer Beipackzettel kann reale Beschwerden auslösen.", "💊", "erw"],
+      ["In Deutschland verjähren normale Kaufpreisforderungen aus dem Alltag in der Regel nach drei Jahren (ab Jahresende).", 1, "Das ist die regelmäßige Verjährungsfrist nach dem BGB.", "⚖️", "erw"],
+      ["Der „Zeigarnik-Effekt“ besagt, dass wir uns abgeschlossene Aufgaben besser merken als unerledigte.", 0, "Genau umgekehrt: Unerledigte Aufgaben bleiben im Gehirn viel präsenter.", "🧠", "erw"],
+      ["Ein „Sommelier“ ist ausschließlich für Käse zuständig.", 0, "Traditionell ist ein Sommelier der Weinexperte in der Gastronomie.", "🍷", "erw"],
+      ["Ein „Dry Martini“ wird klassisch mit Gin und trockenem Wermut gemixt.", 1, "Oft wird er mit einer Olive oder einer Zitronenzeste serviert.", "🍸", "erw"],
+      ["Ein „Insiderhandel“ an der Börse ist in Deutschland eine strafbare Handlung.", 1, "Wer nicht-öffentliche Kursinformationen zum eigenen Vorteil nutzt, macht sich strafbar.", "📈", "erw"],
+      ["In Deutschland ist das Verbrennen von eigenem Bargeld mit hohen Gefängnisstrafen belegt.", 0, "Das Zerstören eigener Euro-Scheine ist in Deutschland rechtlich nicht strafbar.", "💶", "erw"],
+      ["Die meisten Menschen überschätzen laut Studien ihre eigenen Fähigkeiten am Steuer.", 1, "Über 70 bis 80 % der Autofahrer halten sich für „überdurchschnittlich gut“ – mathematisch unmöglich.", "🚘", "erw"],
+      ["Kalorienarmes „Light“-Essen führt automatisch immer zu Gewichtsverlust.", 0, "Oft wird Fett durch Zucker ersetzt oder man isst unbewusst größere Portionen.", "🥗", "erw"],
+      ["Menschen treffen laut Psychologie-Studien bei Müdigkeit tendenziell impulsivere Entscheidungen.", 1, "Schlafmangel dämpft die Impulskontrolle im präfrontalen Kortex.", "🧠", "erw"],
+      ["Der Film „The Blair Witch Project“ spielte über 240 Millionen Dollar ein, kostete aber in der Ur-Produktion unter 100.000 Dollar.", 1, "Er gilt als einer der profitabelsten Independent-Filme der Geschichte.", "🎬", "erw"],
+      ["Ein „Mojito“ wird traditionell mit weißem Rum, Limette, Zucker, Minze und Soda gemixt.", 1, "Der Klassiker stammt aus Kuba.", "🍹", "erw"],
+      ["Der „Confirmation Bias“ (Bestätigungsfehler) bedeutet, dass wir Informationen bevorzugen, die unsere eigene Meinung stützen.", 1, "Widersprüchliche Fakten werden hingegen oft unbewusst ausgeblendet oder abgewertet.", "🧠", "erw"],
+      ["In Deutschland darf man mit 0,5 Promille im Blut bedenkenlos Auto fahren, solange man sich sicher fühlt.", 0, "Schon ab 0,3 Promille droht eine Straftat bei Ausfallerscheinungen; ab 0,5 Promille gilt grundsätzlich ein Bußgeld.", "🚗", "erw"],
+      ["Ein „Aperol Spritz“ besteht klassisch aus Prosecco, Aperol und einem Schuss Soda.", 1, "Serviert wird er meist auf Eis mit einer Orangenscheibe.", "🍊", "erw"],
+      ["Die „Goldene Regel“ der Geldanlage besagt, dass hohe Rendite fast immer ohne jedes Risiko möglich ist.", 0, "Höhere erwartete Renditen gehen am Kapitalmarkt fast immer mit höherem Risiko einher.", "📊", "erw"],
+      ["Das „Stockholm-Syndrom“ beschreibt, wenn Geiseln emotionale Bindungen zu ihren Entführern entwickeln.", 1, "Der Begriff entstand nach einem Banküberfall 1973 in Stockholm.", "🧠", "erw"],
+      ["In Deutschland gilt bei Online-Käufen für Verbraucher in der Regel ein 14-tägiges Widerrufsrecht.", 1, "Innerhalb von 14 Tagen kann man die meisten Waren ohne Angabe von Gründen zurücksenden.", "📦", "erw"],
+      ["Ein „Long Island Iced Tea“ enthält tatsächlich schwarzen Eistee.", 0, "Trotz des Namens enthält er keinen Tee – die Farbe entsteht durch Cola und verschiedene Spirituosen.", "🍸", "erw"],
+      ["Der „Mere-Exposure-Effekt“ besagt, dass wir Dinge allein durch häufigeres Sehen sympathischer finden.", 1, "Deshalb funktioniert Wiederholung in Werbung und Musik so gut.", "🎵", "erw"],
+      ["Bei einer Scheidung in Deutschland wird ohne Ehevertrag automatisch der gesamte Besitz beider Partner exakt halbiert.", 0, "In der Zugewinngemeinschaft wird nur der während der Ehe erwirtschaftete Vermögenszuwachs ausgeglichen.", "⚖️", "erw"],
+      ["Der „Pygmalion-Effekt“ beschreibt, dass hohe Erwartungen an eine Person tatsächlich deren Leistung steigern können.", 1, "Eine selbsterfüllende Prophezeiung, die besonders in Schule und Beruf erforscht wurde.", "✨", "erw"],
+      ["In Deutschland ist die Ehe für alle (gleichgeschlechtliche Ehe) seit 2017 gesetzlich möglich.", 1, "Das Gesetz trat am 1. Oktober 2017 in Kraft.", "💍", "erw"],
+      ["Ein „Cuvée“ beim Wein bedeutet immer, dass es sich um billigen Verschnitt handelt.", 0, "Viele der teuersten Spitzenweine der Welt (z. B. Bordeaux oder Champagner) sind meisterhafte Cuvées.", "🍷", "erw"],
+      ["Der „Framing-Effekt“ zeigt, dass die Formulierung einer Aussage unsere Entscheidung stark beeinflusst.", 1, "„90 % fettfrei“ klingt für Käufer deutlich attraktiver als „enthält 10 % Fett“.", "🧠", "erw"],
+      ["In Deutschland muss ein Testament zwingend von einem Notar geschrieben werden, um gültig zu sein.", 0, "Ein komplett eigenhändig handgeschriebenes und unterschriebenes Testament ist ebenfalls voll gültig.", "✍️", "erw"],
+      ["Ein „Moscow Mule“ wird klassisch mit Wodka, Limettensaft und Ginger Beer gemixt.", 1, "Traditionell wird er in einem Kupferbecher serviert.", "🍹", "erw"],
+      ["Der „Spotlight-Effekt“ beschreibt, dass wir überschätzen, wie sehr andere Menschen auf unsere kleinen Missgeschicke achten.", 1, "Die meisten Menschen sind viel mehr mit sich selbst beschäftigt als mit uns.", "💡", "erw"],
+      ["Ein „Tequila“ darf nur in bestimmten Regionen Mexikos aus der Blauen Weber-Agave hergestellt werden.", 1, "Die Herkunftsbezeichnung ist streng gesetzlich geschützt.", "🌵", "erw"],
+      ["In Deutschland ist das sogenannte „Containering“ (Lebensmittel aus verschlossenen Supermarkt-Mülltonnen holen) völlig legal.", 0, "Rechtlich wird es in Deutschland bislang meist als Diebstahl gewertet.", "⚖️", "erw"],
+      ["Der „Impostor-Effekt“ (Hochstapler-Syndrom) führt dazu, dass erfolgreiche Menschen ihre eigenen Leistungen für bloßes Glück halten.", 1, "Betroffene haben oft Angst, irgendwann als „unfähig“ entlarvt zu werden.", "🧠", "erw"],
+      ["Ein „Negroni“ besteht zu gleichen Teilen aus Gin, Campari und rotem Wermut.", 1, "Er zählt zu den berühmtesten italienischen Aperitif-Cocktails.", "🍸", "erw"],
+      ["Bei der „Inflation“ steigt die Kaufkraft des Geldes automatisch an.", 0, "Genau umgekehrt: Bei Inflation steigen die Preise und man bekommt für denselben Euro weniger.", "💶", "erw"],
+      ["In der Psychologie bedeutet „kognitive Dissonanz“ das unangenehme Gefühl, wenn Handeln und Überzeugung nicht zusammenpassen.", 1, "Menschen neigen dann dazu, ihr Verhalten schönzureden, um den inneren Konflikt zu lösen.", "🧠", "erw"],
+      ["Ein „Bourbon“ muss laut US-Gesetz in neuen, innen ausgekohlten Eichenfässern reifen.", 1, "Zudem muss die Maische zu mindestens 51 % aus Mais bestehen.", "🥃", "erw"],
+      ["In Deutschland gilt eine mündliche Kündigung eines Arbeitsvertrags als voll wirksam.", 0, "Die Kündigung eines Arbeitsverhältnisses bedarf zwingend der Schriftform auf Papier mit Unterschrift.", "⚖️", "erw"],
+      ["Der „Verlustaversions-Effekt“ besagt, dass der Schmerz über einen Verlust etwa doppelt so stark wiegt wie die Freude über einen gleich großen Gewinn.", 1, "Entdeckt wurde dies von den Nobelpreisträgern Daniel Kahneman und Amos Tversky.", "📊", "erw"],
+      ["Ein „Caipirinha“ wird traditionell mit Cachaça (Zuckerrohrschnaps), Limetten, Zucker und Crushed Ice zubereitet.", 1, "Er ist der bekannteste Cocktail Brasiliens.", "🍹", "erw"],
+      ["In Deutschland darf man seinen eigenen Namen im Standesamt jederzeit aus reinem Spaß ändern lassen.", 0, "Für eine Namensänderung braucht man in Deutschland einen „wichtigen Grund“.", "⚖️", "erw"],
+      ["Der „Cocktailparty-Effekt“ beschreibt die Fähigkeit, in einer lauten Menge gezielt einer einzigen Stimme zuzuhören.", 1, "Unser Gehirn filtert Störgeräusche erstaunlich effektiv heraus – und reagiert sofort auf den eigenen Namen.", "🥂", "erw"],
+      ["Ein „Prosecco“ darf überall auf der Welt hergestellt werden.", 0, "Prosecco ist eine geschützte Herkunftsbezeichnung für bestimmte Regionen in Norditalien.", "🍾", "erw"],
+      ["Der „Primacy-Recency-Effekt“ besagt, dass wir uns bei Listen vor allem den Anfang und das Ende merken.", 1, "Die Punkte in der Mitte gehen im Gedächtnis am schnellsten verloren.", "🧠", "erw"],
+      ["In Deutschland ist das Fahren mit Kopfhörern auf dem Fahrrad grundsätzlich komplett verboten.", 0, "Es ist erlaubt, solange die Musik so leise ist, dass man den Verkehr (z. B. Sirenen, Klingeln) noch gut hört.", "🚴", "erw"],
+      ["Ein „Margarita“ besteht klassisch aus Tequila, Orangenlikör (Triple Sec) und Limettensaft.", 1, "Oft wird das Glas mit einem Salzrand serviert.", "🍸", "erw"],
+      ["Der „Survivorship Bias“ entsteht, wenn man nur die Erfolgreichen betrachtet und die Gescheiterten übersieht.", 1, "Ein klassisches Beispiel ist der Spruch „Früher hielten Dinge ewig“ – man sieht heute eben nur noch die, die überlebt haben.", "🧠", "erw"],
+      ["In Deutschland verfallen gesetzliche Urlaubsansprüche am 31. Dezember automatisch, auch wenn der Arbeitgeber nicht darauf hingewiesen hat.", 0, "Laut Rechtsprechung muss der Arbeitgeber rechtzeitig auf den drohenden Verfall hinweisen.", "⚖️", "erw"],
+      ["Ein „Cosmopolitan“ enthält Wodka, Orangenlikör, Limettensaft und Cranberrysaft.", 1, "Weltberühmt wurde der pinkfarbene Cocktail in den 1990er-Jahren.", "🍸", "erw"]
+    ];
+
+    /* ============================================================
+       SPIELZUSTAND & LOCALSTORAGE
+       ============================================================ */
+    const STORAGE_KEY = 'stimmts_popart_v2';
+
+    let state = {
+      mode: 'family',      // 'kids' | 'family' | 'adult'
+      goal: 10,            // 5 | 10 | 15 | 20 | 0
+      timerSec: 0,         // 0 | 15 | 20 | 30
+      view: 'phone',       // 'phone' | 'tablet'
+      sound: true,
+      players: [
+        { name: 'Spieler 1', avatar: '🦩', color: PLAYER_COLORS[0], age: 'k6' },
+        { name: 'Spieler 2', avatar: '🧑‍🚀', color: PLAYER_COLORS[1], age: 'erw' }
+      ],
+      seenIds: [],
+      hasSavedBefore: false,
+
+      scores: [],
+      turnIndex: 0,
+      phase: 'deck',       // 'deck' | 'question' | 'result'
+      currentCard: null,
+      turnsSinceGold: 0,
+      lastResult: null,
+      whyOpen: false,
+      timerLeft: 0,
+      timerHandle: null
+    };
+
+    function normalizePlayerAgesForMode() {
+      state.players.forEach(p => {
+        if (!p.age || !AGE_LABELS[p.age]) p.age = 'erw';
+        if (state.mode === 'kids' && p.age === 'erw') p.age = 'k9';
+        if (state.mode === 'adult') p.age = 'erw';
+      });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && Array.isArray(saved.players) && saved.players.length >= 2) {
+          state.mode = saved.mode || 'family';
+          state.goal = typeof saved.goal === 'number' ? saved.goal : 10;
+          state.timerSec = typeof saved.timerSec === 'number' ? saved.timerSec : 0;
+          state.view = saved.view || 'phone';
+          state.sound = typeof saved.sound === 'boolean' ? saved.sound : true;
+          state.players = saved.players.slice(0, 8).map((p, i) => ({
+            name: p.name || `Spieler ${i + 1}`,
+            avatar: p.avatar || ALL_AVATARS[i % ALL_AVATARS.length],
+            color: p.color || PLAYER_COLORS[i % PLAYER_COLORS.length],
+            age: (p.age && AGE_LABELS[p.age]) ? p.age : 'erw'
+          }));
+          state.seenIds = Array.isArray(saved.seenIds) ? saved.seenIds : [];
+          state.hasSavedBefore = true;
+          normalizePlayerAgesForMode();
+        }
+      } catch (e) {}
+      SoundFX.enabled = state.sound;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: state.mode,
+          goal: state.goal,
+          timerSec: state.timerSec,
+          view: state.view,
+          sound: state.sound,
+          players: state.players,
+          seenIds: state.seenIds
+        }));
+        state.hasSavedBefore = true;
+      } catch (e) {}
+    }
+
+    /* ============================================================
+       HILFSFUNKTIONEN
+       ============================================================ */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.body.classList.toggle('on-setup', id === 'screen-setup');
+      document.getElementById('global-top-controls').style.display = (id === 'screen-game') ? 'none' : 'flex';
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    function updateSoundButtons() {
+      document.getElementById('btn-sound-global').textContent = state.sound ? '🔊' : '🔇';
+      document.getElementById('menu-sound-state').textContent = state.sound ? 'An' : 'Aus';
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      SoundFX.enabled = state.sound;
+      updateSoundButtons();
+      saveState();
+      if (state.sound) SoundFX.playFlip();
+      showToast(state.sound ? '🔊 Ton eingeschaltet' : '🔇 Ton ausgeschaltet');
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      } catch (e) {
+        showToast('Vollbild wird von diesem Browser nicht unterstützt');
+      }
+    }
+
+    function spawnBurst(symbols, count = 26, originX = window.innerWidth / 2, originY = window.innerHeight / 2) {
+      const layer = document.getElementById('fx-layer');
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'fx-particle';
+        p.textContent = symbols[i % symbols.length];
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const dist = 90 + Math.random() * 210;
+        p.style.left = originX + 'px';
+        p.style.top = originY + 'px';
+        p.style.fontSize = (18 + Math.random() * 20) + 'px';
+        p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        p.style.setProperty('--rot', ((Math.random() - 0.5) * 540) + 'deg');
+        p.style.setProperty('--dur', (0.75 + Math.random() * 0.55) + 's');
+        layer.appendChild(p);
+        setTimeout(() => p.remove(), 1400);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ============================================================
+       HINTERGRUND-SYMBOLE & INTRO-ANIMATION
+       ============================================================ */
+    function initFloatingSymbols() {
+      const layer = document.getElementById('float-layer');
+      const syms = ['?', '!', '★', '✅', '❌', '⭐'];
+      const colors = ['#FFD166', '#FF4D6D', '#00BBF9', '#06D6A0', '#ffffff'];
+      for (let i = 0; i < 20; i++) {
+        const s = document.createElement('div');
+        s.className = 'float-sym';
+        s.textContent = syms[i % syms.length];
+        s.style.left = (Math.random() * 96) + '%';
+        s.style.fontSize = (20 + Math.random() * 26) + 'px';
+        s.style.color = colors[i % colors.length];
+        s.style.animationDuration = (9 + Math.random() * 12) + 's';
+        s.style.animationDelay = (-Math.random() * 14) + 's';
+        layer.appendChild(s);
+      }
+    }
+
+    let fanTimer = null;
+    function startFanAnimation() {
+      const cards = document.querySelectorAll('#fan-stage .fan-card');
+      let last = -1;
+      clearInterval(fanTimer);
+      fanTimer = setInterval(() => {
+        cards.forEach(c => c.classList.remove('hop'));
+        let idx = Math.floor(Math.random() * cards.length);
+        if (idx === last) idx = (idx + 1) % cards.length;
+        last = idx;
+        cards[idx].classList.add('hop');
+      }, 1600);
+    }
+
+    function launchFromIntro() {
+      const stage = document.getElementById('fan-stage');
+      if (stage.classList.contains('burst')) return;
+      SoundFX.playStart();
+      stage.classList.add('burst');
+      const avatars = state.players.map(p => p.avatar);
+      spawnBurst(['🎴', '⭐', '✅', '❌', '✨', ...avatars], 32);
+      setTimeout(() => {
+        stage.classList.remove('burst');
+        renderSetupScreen(true);
+        showScreen('screen-setup');
+      }, 600);
+    }
+
+    /* ============================================================
+       SPIELEINSTELLUNGEN RENDERN
+       ============================================================ */
+    let editingAvatarPlayerIdx = -1;
+
+    function getModeLabel() {
+      if (state.mode === 'kids') return '🧒 Kinder';
+      if (state.mode === 'adult') return '🥂 Erwachsene (18+)';
+      return '👨‍👩‍👧‍👦 Kinder & Erwachsene';
+    }
+
+    function renderSetupScreen(allowQuickstart = false) {
+      normalizePlayerAgesForMode();
+      const qsCard = document.getElementById('quickstart-card');
+      const fullWrap = document.getElementById('full-setup-wrap');
+
+      if (allowQuickstart && state.hasSavedBefore) {
+        qsCard.classList.remove('hidden');
+        fullWrap.classList.add('hidden');
+        document.getElementById('qs-players').innerHTML = state.players.map(p =>
+          `<span class="qs-chip" style="background:${p.color}">${p.avatar} ${escapeHtml(p.name)} <span class="qs-age-badge">${AGE_LABELS[p.age]}</span></span>`
+        ).join('');
+        const goalTxt = state.goal === 0 ? '♾️ Endlos' : `🏆 ${state.goal} Punkte`;
+        const timerTxt = state.timerSec === 0 ? '⏱️ Ohne Timer' : `⏱️ ${state.timerSec} Sek.`;
+        const viewTxt = state.view === 'tablet' ? '📲 Tablet (180° & 0°)' : '📱 Smartphone (0°)';
+        document.getElementById('qs-meta').innerHTML =
+          `<span>${getModeLabel()}</span><span>${goalTxt}</span><span>${timerTxt}</span><span>${viewTxt}</span>`;
+      } else {
+        qsCard.classList.add('hidden');
+        fullWrap.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('#mode-grid .pill-btn').forEach(b => b.classList.toggle('selected', b.dataset.val === state.mode));
+      document.querySelectorAll('#goal-grid .pill-btn').forEach(b => b.classList.toggle('selected', Number(b.dataset.val) === state.goal));
+      document.querySelectorAll('#timer-grid .pill-btn').forEach(b => b.classList.toggle('selected', Number(b.dataset.val) === state.timerSec));
+      document.querySelectorAll('#view-grid .pill-btn').forEach(b => b.classList.toggle('selected', b.dataset.val === state.view));
+
+      renderPlayersEditor();
+    }
+
+    function renderPlayersEditor() {
+      const list = document.getElementById('players-list');
+      list.innerHTML = state.players.map((p, idx) => {
+        const dotsHtml = PLAYER_COLORS.map(c =>
+          `<button class="color-dot ${p.color === c ? 'selected' : ''}" style="background:${c}" data-act="set-pcolor" data-idx="${idx}" data-val="${c}" aria-label="Farbe wählen"></button>`
+        ).join('');
+
+        const allowedAges = state.mode === 'kids'
+          ? AGE_OPTIONS.filter(a => a.key !== 'erw')
+          : (state.mode === 'adult' ? AGE_OPTIONS.filter(a => a.key === 'erw') : AGE_OPTIONS);
+
+        const agePillsHtml = allowedAges.map(a =>
+          `<button class="age-pill age-${a.key} ${p.age === a.key ? 'selected' : ''}" data-act="set-page" data-idx="${idx}" data-val="${a.key}">${a.label}</button>`
+        ).join('');
+
+        const remBtn = state.players.length > 2
+          ? `<button class="btn-remove-player" data-act="rem-player" data-idx="${idx}" title="Spieler entfernen">✕</button>`
+          : '';
+
+        return `
+          <div class="player-row">
+            <div class="player-row-top">
+              <button class="avatar-trigger" style="background:${p.color}" data-act="open-avatar" data-idx="${idx}" title="Avatar ändern">${p.avatar}</button>
+              <input type="text" class="player-name-input" data-pinput="${idx}" value="${escapeHtml(p.name)}" maxlength="18" placeholder="Spieler ${idx + 1}" />
+              <div class="color-dots">${dotsHtml}</div>
+              ${remBtn}
+            </div>
+            <div class="player-age-bar">
+              <span class="age-bar-lbl">Alter:</span>
+              ${agePillsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('btn-add-player').style.display = state.players.length >= 8 ? 'none' : 'block';
+    }
+
+    function openAvatarModal(playerIdx) {
+      editingAvatarPlayerIdx = playerIdx;
+      const cur = state.players[playerIdx].avatar;
+      const fill = (containerId, arr) => {
+        document.getElementById(containerId).innerHTML = arr.map(av =>
+          `<button class="avatar-opt ${av === cur ? 'selected' : ''}" data-act="pick-avatar" data-val="${av}">${av}</button>`
+        ).join('');
+      };
+      fill('avatar-grid-nature', AVATARS_NATURE);
+      fill('avatar-grid-fun', AVATARS_FUN);
+      document.getElementById('modal-avatar').classList.add('open');
+    }
+
+    /* ============================================================
+       STRIKT ALTERSGERECHTER KARTEN-POOL PRO SPIELER
+       ============================================================ */
+    function getEligibleCardIndicesForPlayer(player) {
+      const pools = new Set();
+      if (player.age === 'k6') pools.add('k6');
+      else if (player.age === 'k9') pools.add('k9');
+      else if (player.age === 'k13') pools.add('k13');
+      else {
+        if (state.mode === 'adult') { pools.add('erw'); pools.add('fam'); }
+        else pools.add('fam');
+      }
+      const res = [];
+      for (let i = 0; i < CARDS_RAW.length; i++) {
+        if (pools.has(CARDS_RAW[i][4])) res.push(i);
+      }
+      return res;
+    }
+
+    function drawNextCard(isFreeRedraw = false) {
+      const player = state.players[state.turnIndex];
+      const pool = getEligibleCardIndicesForPlayer(player);
+      let unseen = pool.filter(id => !state.seenIds.includes(id));
+      if (unseen.length === 0) {
+        state.seenIds = state.seenIds.filter(id => !pool.includes(id));
+        unseen = pool;
+        showToast('🔄 Alle Karten dieser Altersstufe gespielt – neu gemischt!');
+      }
+      const chosenId = unseen[Math.floor(Math.random() * unseen.length)];
+      state.seenIds.push(chosenId);
+      saveState();
+
+      let isGold = false;
+      if (!isFreeRedraw) {
+        state.turnsSinceGold++;
+        if (state.turnsSinceGold >= 7 || (state.turnsSinceGold >= 5 && Math.random() < 0.35)) {
+          isGold = true;
+          state.turnsSinceGold = 0;
+        }
+      } else if (state.currentCard && state.currentCard.isGold) {
+        isGold = true;
+      }
+
+      const raw = CARDS_RAW[chosenId];
+      state.currentCard = {
+        id: chosenId,
+        text: raw[0],
+        isTrue: raw[1] === 1,
+        why: raw[2],
+        emoji: raw[3],
+        isGold
+      };
+      state.phase = 'question';
+      state.lastResult = null;
+      state.whyOpen = false;
+
+      if (isGold) {
+        SoundFX.playGold();
+        spawnBurst(['⭐', '✨', '🌟'], 22);
+      } else {
+        SoundFX.playFlip();
+      }
+
+      startCardTimer();
+      renderGame();
+    }
+
+    /* ============================================================
+       TIMER-LOGIK
+       ============================================================ */
+    function stopCardTimer() {
+      if (state.timerHandle) {
+        clearInterval(state.timerHandle);
+        state.timerHandle = null;
+      }
+    }
+
+    function startCardTimer() {
+      stopCardTimer();
+      if (state.timerSec <= 0) return;
+      state.timerLeft = state.timerSec;
+      state.timerHandle = setInterval(() => {
+        state.timerLeft--;
+        updateTimerUI();
+        if (state.timerLeft > 0 && state.timerLeft <= 5) SoundFX.playTick();
+        if (state.timerLeft <= 0) {
+          stopCardTimer();
+          SoundFX.playGong();
+          handleAnswer(null, true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const pct = state.timerSec > 0 ? Math.max(0, (state.timerLeft / state.timerSec) * 100) : 0;
+      document.querySelectorAll('.js-timer-bar').forEach(bar => {
+        bar.style.width = pct + '%';
+        bar.classList.remove('warn', 'danger');
+        if (state.timerLeft <= 5) bar.classList.add('danger');
+        else if (pct <= 50) bar.classList.add('warn');
+      });
+      document.querySelectorAll('.js-timer-sec').forEach(sec => {
+        sec.textContent = state.timerLeft + 's';
+      });
+    }
+
+    /* ============================================================
+       SPIELABLAUF
+       ============================================================ */
+    function startGame() {
+      normalizePlayerAgesForMode();
+      state.players.forEach((p, i) => {
+        if (!p.name || !p.name.trim()) p.name = `Spieler ${i + 1}`;
+        else p.name = p.name.trim();
+      });
+      saveState();
+
+      state.scores = state.players.map(() => 0);
+      state.turnIndex = 0;
+      state.phase = 'deck';
+      state.currentCard = null;
+      state.turnsSinceGold = 0;
+      state.lastResult = null;
+      state.whyOpen = false;
+      stopCardTimer();
+      closeAllModals();
+
+      document.getElementById('game-root').classList.toggle('tablet-mode', state.view === 'tablet');
+      SoundFX.playStart();
+      showScreen('screen-game');
+      renderGame();
+    }
+
+    function handleAnswer(chosenBool, timedOut = false) {
+      if (state.phase !== 'question' || !state.currentCard) return;
+      stopCardTimer();
+
+      const card = state.currentCard;
+      const correct = !timedOut && (chosenBool === card.isTrue);
+      const pts = correct ? (card.isGold ? 2 : 1) : 0;
+
+      if (correct) {
+        state.scores[state.turnIndex] += pts;
+        SoundFX.playCorrect();
+        spawnBurst(card.isGold ? ['⭐', '✨', '🏆', '🎉'] : ['✅', '✨', '🎉'], 26);
+      } else {
+        if (!timedOut) SoundFX.playWrong();
+      }
+
+      state.lastResult = { correct, timedOut, points: pts, chosen: chosenBool };
+      state.phase = 'result';
+      renderGame();
+
+      if (!correct) {
+        document.querySelectorAll('.play-card-outer').forEach(c => {
+          c.classList.remove('shake');
+          void c.offsetWidth;
+          c.classList.add('shake');
+        });
+      }
+    }
+
+    function nextTurn() {
+      if (state.goal > 0 && state.scores[state.turnIndex] >= state.goal) {
+        showVictory();
+        return;
+      }
+      state.turnIndex = (state.turnIndex + 1) % state.players.length;
+      state.phase = 'deck';
+      state.currentCard = null;
+      state.lastResult = null;
+      state.whyOpen = false;
+      SoundFX.playFlip();
+      renderGame();
+    }
+
+    function showVictory() {
+      stopCardTimer();
+      closeAllModals();
+
+      const ranked = state.players.map((p, i) => ({ ...p, score: state.scores[i] || 0 }))
+        .sort((a, b) => b.score - a.score);
+      const topScore = ranked[0].score;
+      const winners = ranked.filter(r => r.score === topScore);
+
+      const head = document.getElementById('victory-headline');
+      const sub = document.getElementById('victory-sub');
+      if (winners.length === 1) {
+        head.textContent = `${winners[0].avatar} ${winners[0].name} gewinnt!`;
+        sub.textContent = `Fantastisch gespielt mit ${topScore} Punkten!`;
+      } else {
+        head.textContent = 'Gleichstand an der Spitze!';
+        sub.textContent = winners.map(w => `${w.avatar} ${w.name}`).join(' & ') + ` (${topScore} Pkt.)`;
+      }
+
+      document.getElementById('victory-list').innerHTML = ranked.map((r, i) => {
+        const isWin = r.score === topScore;
+        const medal = isWin ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `${i + 1}.`));
+        return `
+          <div class="victory-row ${isWin ? 'winner' : ''}">
+            <span>${medal} ${r.avatar} ${escapeHtml(r.name)} <small style="opacity:.7">(${AGE_LABELS[r.age]})</small></span>
+            <span>${r.score} Pkt.</span>
+          </div>
+        `;
+      }).join('');
+
+      showScreen('screen-victory');
+      SoundFX.playVictory();
+      spawnBurst(['🏆', '🎉', '⭐', '✨', '🎊'], 38);
+    }
+
+    /* ============================================================
+       SPIELFELD-RENDERING (SYNCHRON FÜR SMARTPHONE & TABLET)
+       ============================================================ */
+    function renderGame() {
+      const html = buildGameHalfHTML();
+      document.getElementById('game-half-bottom').innerHTML = html;
+      const centerBar = document.getElementById('tablet-center-bar');
+      if (state.view === 'tablet') {
+        document.getElementById('game-half-top').innerHTML = html;
+        const goalLabel = state.goal === 0 ? '♾️ Endlos' : `🏆 Ziel: ${state.goal}`;
+        centerBar.innerHTML = `
+          <button class="btn-menu-game" data-act="open-menu">☰ Menü</button>
+          <div class="goal-pill">${goalLabel}</div>
+        `;
+      } else {
+        centerBar.innerHTML = '';
+      }
+      if (state.phase === 'question' && state.timerSec > 0) updateTimerUI();
+    }
+
+    function buildGameHalfHTML() {
+      const goalLabel = state.goal === 0 ? '♾️ Endlos' : `🏆 Ziel: ${state.goal}`;
+
+      // Schlanke Spieler-Chips ohne Alters-Badge: [Avatar] [Name] [Punkte]
+      const chips = state.players.map((p, i) => {
+        const active = i === state.turnIndex;
+        return `
+          <div class="score-chip ${active ? 'active-turn' : ''}" style="background:${active ? p.color : 'rgba(255,255,255,0.14)'}">
+            <span>${p.avatar}</span>
+            <span>${escapeHtml(p.name)}</span>
+            <span class="score-pts">${state.scores[i]}</span>
+          </div>
+        `;
+      }).join('');
+
+      let centerHTML = '';
+
+      if (state.phase === 'deck') {
+        centerHTML = `
+          <div class="deck-wrapper" data-act="draw-card" role="button" tabindex="0">
+            <div class="deck-layer l3"></div>
+            <div class="deck-layer l2"></div>
+            <div class="deck-layer l1"></div>
+            <div class="deck-top-card">
+              <div class="deck-inner-frame"></div>
+              <div class="deck-emblem">?!</div>
+              <div class="deck-brand">STIMMT’S?!</div>
+              <div class="deck-cta-pill">👆 Karte ziehen!</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const c = state.currentCard;
+        const timerHTML = (state.phase === 'question' && state.timerSec > 0) ? `
+          <div class="timer-wrap">
+            <div class="timer-track"><div class="timer-bar js-timer-bar"></div></div>
+            <div class="timer-sec js-timer-sec">${state.timerLeft}s</div>
+          </div>
+        ` : '';
+
+        let bottomPartHTML = '';
+        if (state.phase === 'question') {
+          bottomPartHTML = `
+            <div class="answer-row">
+              <button class="btn-ans btn-true" data-act="ans-true">
+                <span class="ans-medal">✓</span>
+                <span>RICHTIG</span>
+              </button>
+              <button class="btn-ans btn-false" data-act="ans-false">
+                <span class="ans-medal">✕</span>
+                <span>FALSCH</span>
+              </button>
+            </div>
+          `;
+        } else if (state.lastResult) {
+          const r = state.lastResult;
+          const rightWord = c.isTrue ? 'RICHTIG' : 'FALSCH';
+          let plaqueHtml = '';
+          if (r.correct) {
+            const cls = c.isGold ? 'gold-ok' : 'ok';
+            const txt = c.isGold ? '⭐ GOLDKARTE! +2 Punkte!' : '🎉 Richtig! +1 Punkt';
+            plaqueHtml = `<div class="result-plaque ${cls}">${txt}</div>`;
+          } else if (r.timedOut) {
+            plaqueHtml = `<div class="result-plaque bad">⏰ Zeit abgelaufen! Die Aussage ist ${rightWord}.</div>`;
+          } else {
+            plaqueHtml = `<div class="result-plaque bad">😅 Knapp daneben! Die Aussage ist ${rightWord}.</div>`;
+          }
+
+          const whyBoxHtml = state.whyOpen
+            ? `<div class="why-box"><span style="font-size:1.35rem;line-height:1;">💡</span><span>${escapeHtml(c.why)}</span></div>`
+            : '';
+
+          const isFinal = state.goal > 0 && state.scores[state.turnIndex] >= state.goal;
+          bottomPartHTML = `
+            ${plaqueHtml}
+            ${whyBoxHtml}
+            <div class="result-actions">
+              <button class="btn-why-3d" data-act="toggle-why">${state.whyOpen ? '💡 Ausblenden' : '💡 Warum ist das so?'}</button>
+              <button class="btn-next-3d" data-act="next-turn">${isFinal ? '🏆 Siegerehrung ▶' : '➡ Weiter'}</button>
+            </div>
+          `;
+        }
+
+        centerHTML = `
+          <div class="play-card-outer ${c.isGold ? 'gold-card' : ''}">
+            <div class="play-card">
+              ${c.isGold ? '<div class="gold-card-badge">⭐ GOLDKARTE · +2 PUNKTE</div>' : ''}
+              ${timerHTML}
+              <p class="card-statement">${escapeHtml(c.text)}</p>
+            </div>
+          </div>
+          <div class="below-card-controls">
+            ${bottomPartHTML}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="game-head-wrap">
+          <div class="game-topbar">
+            <button class="btn-menu-game" data-act="open-menu">☰ Menü</button>
+            <div class="goal-pill">${goalLabel}</div>
+          </div>
+          <div class="scoreboard-strip">${chips}</div>
+        </div>
+        <div class="card-arena ${state.whyOpen ? 'why-open' : ''}">
+          ${centerHTML}
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       ZENTRALE EVENT-DELEGATION AUF DOCUMENT (100 % TOUCH-SICHER)
+       ============================================================ */
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-act]');
+      if (!target) return;
+      const act = target.dataset.act;
+
+      if (act === 'close-modal-bg') {
+        if (e.target === target) closeAllModals();
+        return;
+      }
+
+      switch (act) {
+        case 'toggle-sound': toggleSound(); break;
+        case 'toggle-fs': toggleFullscreen(); break;
+        case 'intro-start': launchFromIntro(); break;
+        case 'start-game': startGame(); break;
+        case 'edit-setup':
+          document.getElementById('quickstart-card').classList.add('hidden');
+          document.getElementById('full-setup-wrap').classList.remove('hidden');
+          break;
+        case 'set-mode':
+          state.mode = target.dataset.val;
+          normalizePlayerAgesForMode();
+          saveState();
+          renderSetupScreen(false);
+          break;
+        case 'set-goal':
+          state.goal = Number(target.dataset.val);
+          saveState();
+          renderSetupScreen(false);
+          break;
+        case 'set-timer':
+          state.timerSec = Number(target.dataset.val);
+          saveState();
+          renderSetupScreen(false);
+          break;
+        case 'set-view':
+          state.view = target.dataset.val;
+          saveState();
+          renderSetupScreen(false);
+          break;
+        case 'add-player':
+          if (state.players.length < 8) {
+            const usedAv = new Set(state.players.map(p => p.avatar));
+            const nextAv = ALL_AVATARS.find(a => !usedAv.has(a)) || ALL_AVATARS[0];
+            const nextCol = PLAYER_COLORS[state.players.length % PLAYER_COLORS.length];
+            const defAge = state.mode === 'kids' ? 'k9' : 'erw';
+            state.players.push({ name: `Spieler ${state.players.length + 1}`, avatar: nextAv, color: nextCol, age: defAge });
+            saveState();
+            renderPlayersEditor();
+          }
+          break;
+        case 'rem-player':
+          if (state.players.length > 2) {
+            state.players.splice(Number(target.dataset.idx), 1);
+            saveState();
+            renderPlayersEditor();
+          }
+          break;
+        case 'set-pcolor': {
+          const idx = Number(target.dataset.idx);
+          state.players[idx].color = target.dataset.val;
+          saveState();
+          renderPlayersEditor();
+          break;
+        }
+        case 'set-page': {
+          const idx = Number(target.dataset.idx);
+          state.players[idx].age = target.dataset.val;
+          saveState();
+          renderPlayersEditor();
+          break;
+        }
+        case 'open-avatar':
+          openAvatarModal(Number(target.dataset.idx));
+          break;
+        case 'pick-avatar':
+          if (editingAvatarPlayerIdx >= 0) {
+            state.players[editingAvatarPlayerIdx].avatar = target.dataset.val;
+            saveState();
+            renderPlayersEditor();
+            closeAllModals();
+          }
+          break;
+        case 'draw-card': drawNextCard(false); break;
+        case 'ans-true':  handleAnswer(true, false); break;
+        case 'ans-false': handleAnswer(false, false); break;
+        case 'toggle-why':
+          state.whyOpen = !state.whyOpen;
+          renderGame();
+          break;
+        case 'next-turn': nextTurn(); break;
+        case 'open-menu':
+          document.getElementById('menu-mem-count').textContent = `${state.seenIds.length} gespielt`;
+          updateSoundButtons();
+          document.getElementById('modal-menu').classList.add('open');
+          break;
+        case 'open-rules':
+          closeAllModals();
+          document.getElementById('modal-rules').classList.add('open');
+          break;
+        case 'menu-redraw':
+          closeAllModals();
+          drawNextCard(true);
+          showToast('🃏 Neue altersgerechte Karte gezogen!');
+          break;
+        case 'menu-victory': showVictory(); break;
+        case 'menu-reset-mem':
+          state.seenIds = [];
+          saveState();
+          document.getElementById('menu-mem-count').textContent = '0 gespielt';
+          showToast('🗑️ Karten-Gedächtnis zurückgesetzt!');
+          break;
+        case 'goto-setup':
+          stopCardTimer();
+          closeAllModals();
+          renderSetupScreen(false);
+          showScreen('screen-setup');
+          break;
+        case 'goto-intro':
+          stopCardTimer();
+          closeAllModals();
+          showScreen('screen-intro');
+          break;
+        case 'close-modals': closeAllModals(); break;
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-pinput]');
+      if (!inp) return;
+      const idx = Number(inp.dataset.pinput);
+      if (state.players[idx]) {
+        state.players[idx].name = inp.value;
+        saveState();
+      }
+    });
+
+    /* ============================================================
+       APP-START
+       ============================================================ */
+    window.onload = function() {
+      loadState();
+      updateSoundButtons();
+      initFloatingSymbols();
+      startFanAnimation();
+    };
+  })();
+  </script>
+</body>
+</html>
